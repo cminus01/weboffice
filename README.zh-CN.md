@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/demo.mp4">▶ 看完整演示视频（1 分钟）</a>
+  <a href="https://cminus01.github.io/weboffice/docs/demo.mp4">▶ 看完整演示视频（1 分钟）</a> · <a href="https://cminus01.github.io/weboffice/examples/cases/tech-doc.html">✎ 在线试改一个网页</a>
 </p>
 
 ## 安装
@@ -89,33 +89,33 @@ python3 tool/office.py install 写好的.html 能改的.html
 
 ## 模板和示例
 
-下面每个都是一个单独的 HTML 文件，已经装好编辑功能。**下载仓库后用浏览器直接打开就能改**，不用起后台。在 GitHub 上点开看到的是源码。
+下面每个都是一个单独的 HTML 文件，已经装好编辑功能。**点开就能在浏览器里直接改**：点一下选中、按住拖动、双击改字，按 Ctrl+S 存一份到你的电脑。
 
 ### 模板
 
 <table>
-<tr><td width="300"><a href="examples/templates/slides.html"><img src="docs/images/examples/slides.jpg" width="280" alt="幻灯片"></a></td><td><b><a href="examples/templates/slides.html">幻灯片</a></b><br>汇报、路演、课件：放映、分步出现，拖柱子改数</td></tr>
-<tr><td width="300"><a href="examples/templates/doc.html"><img src="docs/images/examples/doc.jpg" width="280" alt="文档"></a></td><td><b><a href="examples/templates/doc.html">文档</a></b><br>报告、方案、周报，点字就改，表和图连着</td></tr>
-<tr><td width="300"><a href="examples/templates/report.html"><img src="docs/images/examples/report.jpg" width="280" alt="报告"></a></td><td><b><a href="examples/templates/report.html">报告</a></b><br>长报告：左边目录、大数字、长表能折起来、打印成 PDF</td></tr>
-<tr><td width="300"><a href="examples/templates/spreadsheet.html"><img src="docs/images/examples/spreadsheet.jpg" width="280" alt="电子表格"></a></td><td><b><a href="examples/templates/spreadsheet.html">电子表格</a></b><br>公式、多张表、排序筛选，和 Excel 互相粘贴</td></tr>
-<tr><td width="300"><a href="examples/templates/markdown.html"><img src="docs/images/examples/markdown.jpg" width="280" alt="Markdown"></a></td><td><b><a href="examples/templates/markdown.html">Markdown</a></b><br>像 GitHub 说明页：标题、列表、代码块、表格</td></tr>
-<tr><td width="300"><a href="examples/templates/blank.html"><img src="docs/images/examples/blank.jpg" width="280" alt="空白画布"></a></td><td><b><a href="examples/templates/blank.html">空白画布</a></b><br>什么都没有的一页，每样东西都能随便拖</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/templates/slides.html"><img src="docs/images/examples/slides.jpg" width="280" alt="幻灯片"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/templates/slides.html">幻灯片</a></b><br>汇报、路演、课件：放映、分步出现，拖柱子改数</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/templates/doc.html"><img src="docs/images/examples/doc.jpg" width="280" alt="文档"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/templates/doc.html">文档</a></b><br>报告、方案、周报，点字就改，表和图连着</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/templates/report.html"><img src="docs/images/examples/report.jpg" width="280" alt="报告"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/templates/report.html">报告</a></b><br>长报告：左边目录、大数字、长表能折起来、打印成 PDF</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/templates/spreadsheet.html"><img src="docs/images/examples/spreadsheet.jpg" width="280" alt="电子表格"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/templates/spreadsheet.html">电子表格</a></b><br>公式、多张表、排序筛选，和 Excel 互相粘贴</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/templates/markdown.html"><img src="docs/images/examples/markdown.jpg" width="280" alt="Markdown"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/templates/markdown.html">Markdown</a></b><br>像 GitHub 说明页：标题、列表、代码块、表格</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/templates/blank.html"><img src="docs/images/examples/blank.jpg" width="280" alt="空白画布"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/templates/blank.html">空白画布</a></b><br>什么都没有的一页，每样东西都能随便拖</td></tr>
 </table>
 
 ### 示例
 
 <table>
-<tr><td width="300"><a href="examples/cases/thread.html"><img src="docs/images/examples/thread.jpg" width="280" alt="Claude · 一条线索"></a></td><td><b><a href="examples/cases/thread.html">Claude · 一条线索</a></b><br>一条线串起整页，往下滚线跟着走；把东西拖开，线会自己绕过去</td></tr>
-<tr><td width="300"><a href="examples/cases/tech-doc.html"><img src="docs/images/examples/tech-doc.jpg" width="280" alt="网页办公室 · 技术方案"></a></td><td><b><a href="examples/cases/tech-doc.html">网页办公室 · 技术方案</a></b><br>讲这套做法的技术方案，这一页本身就能拖、能改</td></tr>
-<tr><td width="300"><a href="examples/cases/intro.html"><img src="docs/images/examples/intro.jpg" width="280" alt="网页办公室 · 看和改，是同一件事"></a></td><td><b><a href="examples/cases/intro.html">网页办公室 · 看和改，是同一件事</a></b><br>介绍页：好看的网页也能像 PPT 一样改</td></tr>
-<tr><td width="300"><a href="examples/cases/hello-claude.html"><img src="docs/images/examples/hello-claude.jpg" width="280" alt="你好，我是 Claude"></a></td><td><b><a href="examples/cases/hello-claude.html">你好，我是 Claude</a></b><br>一万个光点跟着滚动变换队形</td></tr>
-<tr><td width="300"><a href="examples/cases/this-year.html"><img src="docs/images/examples/this-year.jpg" width="280" alt="这一年"></a></td><td><b><a href="examples/cases/this-year.html">这一年</a></b><br>光点聚成全年走势、再按地区分开；改表里的数，点会搬家</td></tr>
-<tr><td width="300"><a href="examples/cases/live.html"><img src="docs/images/examples/live.jpg" width="280" alt="网页自己画的汇报"></a></td><td><b><a href="examples/cases/live.html">网页自己画的汇报</a></b><br>图是网页自己画的，会动、能摸；改表里的数，线跟着变</td></tr>
-<tr><td width="300"><a href="examples/cases/paper.html"><img src="docs/images/examples/paper.jpg" width="280" alt="一页纸，一根线"></a></td><td><b><a href="examples/cases/paper.html">一页纸，一根线</a></b><br>从一页 PPT 原稿出发，改一个数，线跟着走</td></tr>
-<tr><td width="300"><a href="examples/cases/alive.html"><img src="docs/images/examples/alive.jpg" width="280" alt="活过来的一页"></a></td><td><b><a href="examples/cases/alive.html">活过来的一页</a></b><br>3D 镜头在一页纸里飞，卡片照样能点、能改</td></tr>
-<tr><td width="300"><a href="examples/cases/paper-plane.html"><img src="docs/images/examples/paper-plane.jpg" width="280" alt="纸会飞"></a></td><td><b><a href="examples/cases/paper-plane.html">纸会飞</a></b><br>海、太阳和会飞的纸；改表里一个数，海里的塔就长高</td></tr>
-<tr><td width="300"><a href="examples/cases/transformer.html"><img src="docs/images/examples/transformer.jpg" width="280" alt="Transformer：注意力就是一切"></a></td><td><b><a href="examples/cases/transformer.html">Transformer：注意力就是一切</a></b><br>Transformer 架构导读</td></tr>
-<tr><td width="300"><a href="examples/cases/plain-page.html"><img src="docs/images/examples/plain-page.jpg" width="280" alt="Lumen 台灯"></a></td><td><b><a href="examples/cases/plain-page.html">Lumen 台灯</a></b><br>普通网页，不是模板做的，装上编辑功能就能改</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/cases/thread.html"><img src="docs/images/examples/thread.jpg" width="280" alt="Claude · 一条线索"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/cases/thread.html">Claude · 一条线索</a></b><br>一条线串起整页，往下滚线跟着走；把东西拖开，线会自己绕过去</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/cases/tech-doc.html"><img src="docs/images/examples/tech-doc.jpg" width="280" alt="网页办公室 · 技术方案"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/cases/tech-doc.html">网页办公室 · 技术方案</a></b><br>讲这套做法的技术方案，这一页本身就能拖、能改</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/cases/intro.html"><img src="docs/images/examples/intro.jpg" width="280" alt="网页办公室 · 看和改，是同一件事"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/cases/intro.html">网页办公室 · 看和改，是同一件事</a></b><br>介绍页：好看的网页也能像 PPT 一样改</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/cases/hello-claude.html"><img src="docs/images/examples/hello-claude.jpg" width="280" alt="你好，我是 Claude"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/cases/hello-claude.html">你好，我是 Claude</a></b><br>一万个光点跟着滚动变换队形</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/cases/this-year.html"><img src="docs/images/examples/this-year.jpg" width="280" alt="这一年"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/cases/this-year.html">这一年</a></b><br>光点聚成全年走势、再按地区分开；改表里的数，点会搬家</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/cases/live.html"><img src="docs/images/examples/live.jpg" width="280" alt="网页自己画的汇报"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/cases/live.html">网页自己画的汇报</a></b><br>图是网页自己画的，会动、能摸；改表里的数，线跟着变</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/cases/paper.html"><img src="docs/images/examples/paper.jpg" width="280" alt="一页纸，一根线"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/cases/paper.html">一页纸，一根线</a></b><br>从一页 PPT 原稿出发，改一个数，线跟着走</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/cases/alive.html"><img src="docs/images/examples/alive.jpg" width="280" alt="活过来的一页"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/cases/alive.html">活过来的一页</a></b><br>3D 镜头在一页纸里飞，卡片照样能点、能改</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/cases/paper-plane.html"><img src="docs/images/examples/paper-plane.jpg" width="280" alt="纸会飞"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/cases/paper-plane.html">纸会飞</a></b><br>海、太阳和会飞的纸；改表里一个数，海里的塔就长高</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/cases/transformer.html"><img src="docs/images/examples/transformer.jpg" width="280" alt="Transformer：注意力就是一切"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/cases/transformer.html">Transformer：注意力就是一切</a></b><br>Transformer 架构导读</td></tr>
+<tr><td width="300"><a href="https://cminus01.github.io/weboffice/examples/cases/plain-page.html"><img src="docs/images/examples/plain-page.jpg" width="280" alt="Lumen 台灯"></a></td><td><b><a href="https://cminus01.github.io/weboffice/examples/cases/plain-page.html">Lumen 台灯</a></b><br>普通网页，不是模板做的，装上编辑功能就能改</td></tr>
 </table>
 
 ## 功能
