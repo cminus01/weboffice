@@ -1,60 +1,208 @@
-# 网页办公室 web-office
+<h1 align="center">Web Office</h1>
 
-把网页当成 Office 文档来用：幻灯片、文档、长报告、电子表格、Markdown，都是一个个单文件 HTML，打开就能直接改，按 Ctrl+S 存回原文件。适合让模型生成网页，再由人在浏览器里接着改。
+<p align="center">
+  <b>Use web pages like Office documents: open, edit in place, Ctrl+S saves back to the file.</b><br>
+  Plain web pages, slides, docs, long reports, spreadsheets and Markdown — each one is a single self-contained HTML file.
+</p>
 
-## 能做什么
+<p align="center">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <img alt="Runs in any browser" src="https://img.shields.io/badge/runs_in-any_browser-orange.svg">
+  <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-none-brightgreen.svg">
+</p>
 
-- **首页**：文件夹管理所有网页，新建（选模板）、改名、复制、挪动、删除（进回收站，能放回去）、导入别处的网页。
-- **点进网页直接改**：点一下选中、拖动、拖角改大小、双击改字；工具条调字号、粗细、颜色、对齐；插入文本框、形状、图片、表格；表格能加删行列、合并格子、刷底色。改字时认 Markdown 写法。
-- **幻灯片**：左边缩略图、放映（F5）、演讲者视图、分步出现。
-- **电子表格**：公式、多张表、排序、填充，能和 Excel 互相复制粘贴。
-- **撤销 / 重做**、查找替换、换主题（颜色、字体）。
-- **历史**：每次保存前留一份旧的（每个网页最多 30 份），网页里点「历史」能看每次保存改了哪几行、打开旧版；首页右键能换回旧版。两个人同时改，后存的会先被提醒。
-- **改动记录**：每次保存把新旧两份的差别追加到 `files/.history/<网页>/改动.diff`，方便模型在改网页前先知道人改了什么。
+<p align="center">
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-## 运行
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Open a plain web page and edit text and colors right away; or start from a slide template" width="900">
+</p>
 
-只需要 Python 3（标准库）：
+<p align="center">
+  <a href="docs/demo.mp4">▶ Watch the full demo (1 min)</a>
+</p>
 
-```bash
-python3 server.py 4180          # 只听 127.0.0.1:4180
-# 或者
-./restart.sh                     # 停掉旧的、后台重新起一个
+> The UI is currently in Chinese.
+
+## Install
+
+Web Office is a skill. Once installed, your agent follows it whenever it builds a web page, and every page it makes is editable the moment you open it.
+
+Paste this to your agent (Claude Code, Codex, …):
+
+```text
+Install https://github.com/cminus01/weboffice as a skill named web-office.
 ```
 
-浏览器打开 `http://127.0.0.1:4180/`。要从别的机器访问，在前面加一层反向代理。
+Then just ask, for example:
 
-首页的网页小图要用无界面浏览器拍（可选，没有就显示占位图）：
+- "Make an editable slide deck for our Q3 business review."
+- "Turn these notes into a long report page."
+- "Make this HTML file editable."
+
+<details>
+<summary>Install by hand</summary>
+
+Claude Code (all projects):
 
 ```bash
-npm install playwright-core      # 再装好 chromium
-export CHROME_PATH=/path/to/chrome   # 浏览器不在 playwright 默认位置时设置
+git clone https://github.com/cminus01/weboffice ~/.claude/skills/web-office
 ```
 
-## 目录
+Other agents: download the repo into the agent's skills folder and have it read `SKILL.md`.
+</details>
 
-| 路径 | 是什么 |
+## Why
+
+LLMs are great at writing web pages — a deck, a report or a dashboard takes minutes. But once it is generated, fixing one word, moving one box or changing one color means either asking the model to rewrite it or digging through the HTML yourself. Web Office makes those pages **editable right in the browser**.
+
+- **Lightweight** — the editor lives inside the HTML file as plain JavaScript. No framework, no rendering engine, no database, no network access.
+- **Send it, and it is still editable** — share the HTML file; the recipient double-clicks it and edits in the browser. In Chrome / Edge, the first Ctrl+S asks where to save (pick the original file to overwrite it) and later saves go straight there; other browsers download the edited copy.
+- **Just a browser** — nothing to install, no sign-up, no login. Works on desktop and mobile.
+- **Works with any HTML** — pages written by a model, by hand, or saved from the web become editable once the editor is added. No need to rewrite them.
+- **Saves clean HTML** — content drawn at runtime by the page's own scripts is never written back, so a model can keep working on the same file next time.
+
+## How it works
+
+When a page opens, the editor reads the page's original source and keeps a clean copy of it. Every edit you make on screen — text, dragging, colors, table rows — is applied to that copy as well. Ctrl+S saves the copy, not whatever the browser is currently rendering. Animations, charts and other things generated at runtime therefore never leak into the file: what you save is the original HTML plus your edits.
+
+## Three layers
+
+<p align="center"><img src="docs/images/architecture.png" alt="Three layers: editor (required), templates & components (optional), management (optional)" width="900"></p>
+
+- **Editor layer only**: a single HTML file that can be edited, saved and shared.
+- **+ Templates & components**: start from ready-made templates; charts are bound to tables; `/` inserts blocks defined by the template.
+- **+ Management layer**: one home page for all pages, with history and a diff of every save.
+
+## Two ways to use it
+
+**With a template** — click **新建** (New) on the home page and pick slides, doc, report, spreadsheet, Markdown or a blank canvas. Layout and charts are already there; just edit.
+
+**Without a template** — let a model write any page from scratch, or take an existing page, and add the editor:
+
+```bash
+python3 tool/office.py install generated.html editable.html
+```
+
+The product page below is not from a template. It is an ordinary web page, opened in the browser after adding the editor:
+
+<p align="center"><img src="docs/images/plain.png" alt="A plain web page: edited title, recolored button and cards" width="900"></p>
+
+## Templates and examples
+
+Each one below is a single HTML file with the editor already inside. **Clone or download the repo and open any of them in a browser** — no server needed. (Clicking them on GitHub shows the source.)
+
+### Templates
+
+<table>
+<tr><td width="300"><a href="examples/templates/slides.html"><img src="docs/images/examples/slides.jpg" width="280" alt="Slides"></a></td><td><b><a href="examples/templates/slides.html">Slides</a></b><br>Decks and pitches: present mode, step-by-step builds, drag bars to change numbers</td></tr>
+<tr><td width="300"><a href="examples/templates/doc.html"><img src="docs/images/examples/doc.jpg" width="280" alt="Doc"></a></td><td><b><a href="examples/templates/doc.html">Doc</a></b><br>Reports, proposals, weekly notes; tables drive charts</td></tr>
+<tr><td width="300"><a href="examples/templates/report.html"><img src="docs/images/examples/report.jpg" width="280" alt="Report"></a></td><td><b><a href="examples/templates/report.html">Report</a></b><br>Long reports: outline, key numbers, foldable tables, print to PDF</td></tr>
+<tr><td width="300"><a href="examples/templates/spreadsheet.html"><img src="docs/images/examples/spreadsheet.jpg" width="280" alt="Spreadsheet"></a></td><td><b><a href="examples/templates/spreadsheet.html">Spreadsheet</a></b><br>Formulas, multiple sheets, sort & filter, Excel copy-paste</td></tr>
+<tr><td width="300"><a href="examples/templates/markdown.html"><img src="docs/images/examples/markdown.jpg" width="280" alt="Markdown"></a></td><td><b><a href="examples/templates/markdown.html">Markdown</a></b><br>Like a GitHub README: headings, lists, code, tables</td></tr>
+<tr><td width="300"><a href="examples/templates/blank.html"><img src="docs/images/examples/blank.jpg" width="280" alt="Blank canvas"></a></td><td><b><a href="examples/templates/blank.html">Blank canvas</a></b><br>An empty page where everything can be dragged anywhere</td></tr>
+</table>
+
+### Examples
+
+<table>
+<tr><td width="300"><a href="examples/cases/thread.html"><img src="docs/images/examples/thread.jpg" width="280" alt="Claude · One Thread"></a></td><td><b><a href="examples/cases/thread.html">Claude · One Thread</a></b><br>A single line runs through the page and follows your scroll; drag things and it routes around them</td></tr>
+<tr><td width="300"><a href="examples/cases/tech-doc.html"><img src="docs/images/examples/tech-doc.jpg" width="280" alt="Web Office · Design Doc"></a></td><td><b><a href="examples/cases/tech-doc.html">Web Office · Design Doc</a></b><br>The design doc of this project — and the page itself is editable</td></tr>
+<tr><td width="300"><a href="examples/cases/intro.html"><img src="docs/images/examples/intro.jpg" width="280" alt="Web Office · Viewing Is Editing"></a></td><td><b><a href="examples/cases/intro.html">Web Office · Viewing Is Editing</a></b><br>Intro: a beautiful web page you can edit like a PPT</td></tr>
+<tr><td width="300"><a href="examples/cases/hello-claude.html"><img src="docs/images/examples/hello-claude.jpg" width="280" alt="Hello, I'm Claude"></a></td><td><b><a href="examples/cases/hello-claude.html">Hello, I'm Claude</a></b><br>Ten thousand particles reshape as you scroll</td></tr>
+<tr><td width="300"><a href="examples/cases/this-year.html"><img src="docs/images/examples/this-year.jpg" width="280" alt="This Year"></a></td><td><b><a href="examples/cases/this-year.html">This Year</a></b><br>Particles form a yearly trend, then split by region; edit the table and they move</td></tr>
+<tr><td width="300"><a href="examples/cases/live.html"><img src="docs/images/examples/live.jpg" width="280" alt="A Report That Draws Itself"></a></td><td><b><a href="examples/cases/live.html">A Report That Draws Itself</a></b><br>Charts drawn by the page itself — interactive, and bound to editable tables</td></tr>
+<tr><td width="300"><a href="examples/cases/paper.html"><img src="docs/images/examples/paper.jpg" width="280" alt="One Page, One Line"></a></td><td><b><a href="examples/cases/paper.html">One Page, One Line</a></b><br>Starts from a classic slide; change a number and the line follows</td></tr>
+<tr><td width="300"><a href="examples/cases/alive.html"><img src="docs/images/examples/alive.jpg" width="280" alt="The Page Comes Alive"></a></td><td><b><a href="examples/cases/alive.html">The Page Comes Alive</a></b><br>A 3D camera flies through the page; every card is still editable</td></tr>
+<tr><td width="300"><a href="examples/cases/paper-plane.html"><img src="docs/images/examples/paper-plane.jpg" width="280" alt="Paper Planes"></a></td><td><b><a href="examples/cases/paper-plane.html">Paper Planes</a></b><br>Sea, sun and flying pages; edit a number and the tower grows</td></tr>
+<tr><td width="300"><a href="examples/cases/transformer.html"><img src="docs/images/examples/transformer.jpg" width="280" alt="Transformer: Attention Is All You Need"></a></td><td><b><a href="examples/cases/transformer.html">Transformer: Attention Is All You Need</a></b><br>A visual guide to the Transformer architecture</td></tr>
+<tr><td width="300"><a href="examples/cases/plain-page.html"><img src="docs/images/examples/plain-page.jpg" width="280" alt="Lumen Lamp"></a></td><td><b><a href="examples/cases/plain-page.html">Lumen Lamp</a></b><br>A plain web page — not from a template — made editable</td></tr>
+</table>
+
+## Features
+
+### One home for all your pages
+
+Folders, search, recently edited, templates and a recycle bin. Rename, duplicate, drag into folders, or import pages from elsewhere.
+
+<p align="center"><img src="docs/images/home.png" alt="Home" width="900"></p>
+
+### Slides: select, drag, edit
+
+Click to select, hold to drag with snapping guides, drag corners to resize, double-click to edit text. The toolbar handles font size, weight, color and alignment. Thumbnails on the left, F5 to present, a presenter view and step-by-step builds.
+
+<p align="center"><img src="docs/images/slides.png" alt="Editing slides" width="900"></p>
+
+### Docs and reports: tables, charts, outline
+
+Markdown shortcuts work while typing (`## `, `- `, `> `, `**bold**`). Tables support adding/removing rows and columns, merging cells and fill colors. Charts are bound to tables — edit a number and the chart updates. The outline on the left follows your headings.
+
+<p align="center"><img src="docs/images/table.png" alt="Filling a table row with color" width="900"></p>
+
+### Spreadsheets: formulas, multiple sheets, Excel copy-paste
+
+`=SUM`, `=AVERAGE`, `=COUNTIF` and more, plus sorting, filters, conditional formatting, frozen header row and export to Excel.
+
+<p align="center"><img src="docs/images/excel.png" alt="Spreadsheet" width="900"></p>
+
+### History: what changed in each save
+
+Every save keeps the previous copy (up to 30 per page). Open **历史** (History) to see what each save changed — additions in green, deletions in red — view the page as it was, or restore it from the home page. If two people edit the same page, the second one to save is warned first.
+
+<p align="center"><img src="docs/images/history.png" alt="History panel" width="900"></p>
+
+Also: undo/redo, find and replace, themes (colors and fonts), and inserting text boxes, shapes, images and tables.
+
+## Using it without an agent
+
+**Single file** (no server):
+
+```bash
+git clone https://github.com/cminus01/weboffice.git
+cd weboffice
+python3 tool/office.py install your-page.html editable.html
+# open editable.html in a browser, edit, press Ctrl+S
+```
+
+**With the home page** (manage all pages, keep history) — Python 3 only, no dependencies:
+
+```bash
+python3 server.py 4180
+```
+
+Open <http://127.0.0.1:4180/> and click **新建** (New) to start from a template. The server only listens on localhost; to reach it from other machines, put a reverse proxy in front and add your own authentication.
+
+<details>
+<summary>Page thumbnails on the home page (optional)</summary>
+
+Thumbnails are taken with a headless browser. Without it everything still works; you just see placeholders.
+
+```bash
+npm install playwright-core   # and install chromium
+export CHROME_PATH=/path/to/chrome   # only if chromium is not where playwright expects it
+```
+</details>
+
+## Working with models
+
+Each save appends the diff between the old and new version to `files/.history/<page>/改动.diff`, so a model can read it before editing and know what a human changed.
+
+## Project layout
+
+| Path | What it is |
 |---|---|
-| `server.py` | 首页后台：列文件、保存、历史、回收站、拍小图 |
-| `home.html` | 首页 |
-| `thumb.js` | 拍小图 |
-| `tool/office.js` | 装进每个网页里的编辑功能 |
-| `tool/office.py` | 给网页装上（或升级）编辑功能：`python3 tool/office.py install 源文件 目标文件` |
-| `tool/lib/` | 图表库 charts.js、电子表格库 sheet.js |
-| `tool/templates/` | 新建网页用的模板 |
-| `files/` | 所有网页（第一次运行时自动建，不进仓库） |
+| `SKILL.md` | Skill entry point: the workflow your agent follows |
+| `references/` | Authoring rules — exactly what the editor supports (plus slides, charts, spreadsheets, server) |
+| `tool/office.js` | Editor layer: the editor added to every page |
+| `tool/office.py` | Adds or upgrades the editor in a page |
+| `tool/templates/` | Templates |
+| `tool/lib/` | Components: charts `charts.js`, spreadsheets `sheet.js` |
+| `server.py` | Management layer backend: listing, saving, history, recycle bin, thumbnails |
+| `home.html` | Home page |
+| `examples/` | Templates and examples with the editor already inside — open them in a browser |
+| `files/` | Your pages (created on first run, not tracked by git) |
 
-## 让模型做的网页也能改
+## License
 
-模型写好一个 HTML 后：
-
-```bash
-python3 tool/office.py install 写好的.html files/某文件夹/名字.html
-```
-
-首页就会列出来，点进去就能改。
-
-## 已知限制
-
-- 没有多人实时协作：同时改同一个网页，后存的会被提醒，选择盖掉、另存或不存。
-- 后台没有登录验证，只听本机；对外开放请自己加验证。
+[MIT](LICENSE)
