@@ -801,7 +801,9 @@
     var lead = null;
     if (task) { target.style.listStyle = 'none'; var cb = el(D, 'input', { type: 'checkbox' }); if (done) cb.setAttribute('checked', ''); lead = D.createTextNode('\u00a0'); target.insertBefore(lead, target.firstChild); target.insertBefore(cb, target.firstChild); }
     else if (!target.textContent && !target.querySelector('br,img')) { target.innerHTML = ''; target.appendChild(D.createElement('br')); }
-    if (block === root) { // 整个文字框换了种类：当成一次单独的修改
+    if (/^(TD|TH|CAPTION|SUMMARY|FIGCAPTION|DT|DD|LEGEND)$/.test(block.tagName)) { // 表格格子这类不能被换掉的：列表、标题放进它里面，不然格子本身变成列表、表格就散了
+      block.appendChild(box);
+    } else if (block === root) { // 整个文字框换了种类：当成一次单独的修改
       ['class', 'style'].forEach(function (a) { if (block.hasAttribute(a)) box.setAttribute(a, block.getAttribute(a)); });
       freshIds(box);
       var m0 = modelOf(block), html = cleanForModel(box.cloneNode(true)).outerHTML;
