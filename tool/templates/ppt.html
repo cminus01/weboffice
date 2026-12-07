@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<style>
+/* 经典幻灯片：每页是 1280×720 的固定画布，打开时按窗口宽度整体缩放。规矩见 templates/ppt.md */
+:root{
+  --bg:#e7e9ee;
+  --paper:#ffffff;
+  --ink:#1b2333;
+  --muted:#5d677b;
+  --accent:#c8472b;
+  --accent-2:#2f5fb3;
+  --soft:#f5f1ee;
+  --line:#dcdfe6;
+  --on-accent:#ffffff;
+  --font:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --chart-1:#c8472b;
+  --chart-2:#b9bcc4;
+  --chart-3:#e8a13a;
+  --chart-4:#2f5fb3;
+  --chart-5:#6b8f71;
+  --chart-font:15;
+}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);padding:32px 0;overflow-x:hidden;counter-reset:page}
+
+/* —— 每一页 —— */
+.slide{position:relative;box-sizing:border-box;width:1280px;height:720px;padding:150px 80px 70px;background:var(--paper);
+  box-shadow:0 10px 30px rgba(24,36,70,.14);overflow:hidden;counter-increment:page;
+  transform:scale(var(--oe-k,1));transform-origin:0 0;
+  margin:0 0 calc(32px + 720px * (var(--oe-k,1) - 1)) calc((100% - 1280px * var(--oe-k,1)) / 2)}
+/* 页标题：固定在每页上方，下面一道色条 */
+.slide h2{position:absolute;left:80px;right:80px;top:52px;margin:0;padding-bottom:16px;font-size:40px;line-height:1.2;border-bottom:3px solid var(--accent)}
+.slide h3{font-size:26px;margin:0 0 12px}
+.slide p,.slide li{font-size:28px;line-height:1.6;color:var(--ink);margin:0 0 16px}
+.slide ul,.slide ol{margin:0;padding-left:1.2em}
+.slide li::marker{color:var(--accent);font-weight:700}
+/* 页脚：左边是这份汇报的名字，右边是页码（自动数） */
+.foot{position:absolute;left:80px;bottom:26px;margin:0!important;font-size:15px!important;color:var(--muted)!important}
+.slide::after{content:counter(page);position:absolute;right:80px;bottom:26px;font-size:15px;color:var(--muted)}
+.cover::after,.section::after,.end-page::after{content:none}
+
+/* —— 版式：封面 / 章节页 / 结束页 —— */
+.cover,.section,.end-page{padding:0 110px;display:flex;flex-direction:column;justify-content:center}
+.cover{border-left:28px solid var(--accent)}
+.cover h1{font-size:72px;line-height:1.15;margin:0 0 22px}
+.cover .sub{font-size:30px;color:var(--muted)}
+.cover .who{font-size:20px;color:var(--muted);margin-top:56px;padding-top:22px;border-top:1px solid var(--line)}
+.section{background:var(--accent)}
+.section .num{font-size:120px;font-weight:800;line-height:1;color:var(--on-accent);opacity:.4;margin:0 0 10px}
+.section h1{font-size:64px;margin:0;color:var(--on-accent)}
+.end-page{align-items:center;text-align:center}
+.end-page h1{font-size:110px;margin:0 0 12px}
+.end-page p{color:var(--muted)}
+
+/* —— 版式：左右两栏 —— */
+.cols{display:flex;gap:36px;margin-top:20px}
+.card{flex:1;background:var(--soft);border-top:5px solid var(--accent);padding:28px 32px 34px}
+.card.alt{border-top-color:var(--accent-2)}
+.card p{margin:0;font-size:22px;color:var(--muted)}
+
+/* —— 流程图：方块 + 连着的线 —— */
+.node{position:absolute;width:200px;padding:20px 16px;box-sizing:border-box;text-align:center;background:var(--paper);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--soft);transition:rotate .3s,scale .3s,box-shadow .3s}
+.node b{display:block;font-size:24px;margin-bottom:4px}
+.node span{font-size:17px;color:var(--muted)}
+.node.end{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.node.end span{color:var(--on-accent);opacity:.8}
+.node.oe-hold{rotate:-2deg;scale:1.04;box-shadow:0 26px 40px -16px rgba(0,0,0,.4)}
+.link{position:absolute;inset:0;width:100%;height:100%;overflow:visible;color:var(--ink);pointer-events:none}
+.tip{position:absolute;left:80px;bottom:74px;font-size:18px!important;color:var(--muted)!important;margin:0!important}
+
+/* —— 数据：表格 + 跟着表格变的图 —— */
+.chart-wrap{display:flex;gap:48px;align-items:center}
+figure[data-chart]{flex:1.5;margin:0;color:var(--ink)}
+figure[data-chart] figcaption{font-size:17px;color:var(--muted);text-align:center;margin-top:8px}
+.data{flex:1;border-collapse:collapse;font-size:22px}
+.data th,.data td{padding:12px 16px;border-bottom:1px solid var(--line);text-align:right}
+.data th:first-child,.data td:first-child{text-align:left}
+.data th,.data td{white-space:nowrap}.data .note{white-space:normal}
+.data th{background:var(--soft);font-size:18px}
+
+/* —— 图表示例页：两张图并排；大数字 —— */
+.two{display:flex;gap:40px;align-items:flex-start}
+.two figure{flex:1;min-width:0;margin:0;display:flex;flex-direction:column}
+.two figure svg{order:1}
+.two h3{font-size:20px;color:var(--muted);font-weight:600;margin:0 0 6px}
+.kpis{display:flex;gap:28px;margin-bottom:26px}
+.kpi{flex:1;background:var(--soft);padding:22px 26px;border-left:5px solid var(--accent)}
+.kpi b{display:block;font-size:54px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:18px;color:var(--muted)}
+.data.small{font-size:18px}
+.data.small th,.data.small td{padding:9px 12px}
+.data td:last-child.note,.data .note{text-align:left;color:var(--muted);font-size:16px;max-width:230px}
+
+/* —— 能玩的页：滑块、筛选按钮、分步说明 —— */
+.kpi{position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.85),transparent 42%);opacity:0;transition:opacity .25s;pointer-events:none}
+html.oe-present .kpi:hover::after{opacity:1}
+.what{display:flex;gap:48px;align-items:flex-start}
+.knobs{flex:1;display:flex;flex-direction:column;gap:20px}
+.knobs label{font-size:22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.knobs output{font-weight:800;color:var(--accent);font-size:30px;min-width:1.3em;text-align:right;font-variant-numeric:tabular-nums}
+.knobs input[type=range]{flex-basis:100%;accent-color:var(--accent);height:28px;margin:0;cursor:pointer}
+.knobs input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);margin:0}
+.say{font-size:26px!important;line-height:1.7!important;background:var(--soft);padding:20px 24px;margin:6px 0 0!important}
+.say b{font-variant-numeric:tabular-nums;display:inline-block}
+.say .hl{color:var(--accent);font-size:40px}
+.what figure{flex:1.2;margin:0}
+.pills{display:flex;gap:8px;margin-bottom:14px}
+.pills label{font-size:18px;cursor:pointer}
+.pills input{position:absolute;opacity:0;pointer-events:none}
+.pills span{display:block;padding:7px 20px;border:1.5px solid var(--line);border-radius:999px;transition:.2s}
+.pills input:checked + span{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.story{display:flex;gap:44px;align-items:flex-start}
+.story figure{flex:1.5;margin:0}
+.story ol{flex:1;list-style:none;padding:0;counter-reset:st}
+.story li{font-size:21px;color:var(--muted);padding:12px 0 12px 46px;position:relative;margin:0;border-bottom:1px solid var(--line);counter-increment:st}
+.story li::before{content:counter(st);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:16px;font-weight:700;display:grid;place-items:center}
+.wide{width:820px;margin:0 auto}
+
+/* —— 放映：换页淡入；分步出现的东西从下面浮上来 —— */
+html.oe-present .slide.oe-cur{animation:pg .5s ease both;box-shadow:none}
+@keyframes pg{from{opacity:0}}
+html.oe-present [data-at]{transition:opacity .5s ease,translate .5s ease}
+html.oe-present .oe-wait{translate:0 18px;scale:1;filter:none}
+.slide ul ul{list-style:circle}.slide ul ul ul{list-style:square}.slide ol ol{list-style:lower-alpha}.slide ol ol ol{list-style:lower-roman}.slide li > ul,.slide li > ol,.slide ul > ul,.slide ol > ol,.slide ul > ol,.slide ol > ul{margin-top:2px;margin-bottom:2px}
+</style>
+</head>
+<body>
+
+<!-- 封面 -->
+<section class="slide cover">
+  <h1>{{title}}</h1>
+  <p class="sub">一句话说清这份汇报要讲什么</p>
+  <p class="who">汇报人 · 部门 · 日期</p>
+</section>
+
+<!-- 标题 + 要点：要点一条一条出现（data-at） -->
+<section class="slide">
+  <h2>今天讲四件事</h2>
+  <ol>
+    <li data-at="1">上个季度做成了什么</li>
+    <li data-at="2">遇到的问题和原因</li>
+    <li data-at="3">下个季度的计划</li>
+    <li data-at="4">需要哪些支持</li>
+  </ol>
+  <p class="foot">{{title}}</p>
+</section>
+
+<!-- 章节页 -->
+<section class="slide section">
+  <p class="num">01</p>
+  <h1>上个季度做成了什么</h1>
+</section>
+
+<!-- 左右两栏 -->
+<section class="slide">
+  <h2>两种做法各有长处</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>做法一：自己搭</h3>
+      <p>灵活，想怎么改就怎么改；但要自己维护，前期投入大。</p>
+    </div>
+    <div class="card alt" data-at="1">
+      <h3>做法二：用现成的</h3>
+      <p>上手快，马上能用；但受限于别人的设计，深度定制难。</p>
+    </div>
+  </div>
+  <p class="foot">{{title}}</p>
+</section>
+
+<!-- 流程图：放映时方块可以拖着玩（data-play），到这页会自动演示一遍（data-demo） -->
+<section class="slide">
+  <h2>从想法到上线</h2>
+  <div class="node" id="s1" style="left:90px;top:320px" data-play="drag"><b>提想法</b><span>谁都可以提</span></div>
+  <div class="node" id="s2" style="left:390px;top:320px" data-demo="drag 0 -110"><b>评审</b><span>每周一次</span></div>
+  <div class="node" id="s3" style="left:690px;top:320px" data-play="drag"><b>开发</b><span>两周一轮</span></div>
+  <div class="node end" id="s4" style="left:990px;top:320px" data-play="drag"><b>上线</b><span>灰度后全量</span></div>
+  <svg class="link" data-from="s1" data-to="s2"></svg>
+  <svg class="link" data-from="s2" data-to="s3"></svg>
+  <svg class="link" data-from="s3" data-to="s4"></svg>
+  <p class="tip">放映时可以拖动方块，线会跟着走。</p>
+  <p class="foot">{{title}}</p>
+</section>
+
+<!-- 数据：放映时表里的数可以现场改（data-play="edit"），图跟着变 -->
+<section class="slide">
+  <h2>收入逐月上涨</h2>
+  <div class="pills">
+    <label><input type="radio" name="yr" value="全部" checked><span>都看</span></label>
+    <label><input type="radio" name="yr" value="今年"><span>只看今年</span></label>
+    <label><input type="radio" name="yr" value="去年"><span>只看去年</span></label>
+  </div>
+  <div class="chart-wrap">
+    <figure data-chart="bar" data-source="rev" data-pick="yr" data-play="adjust">
+      <figcaption>各月收入（万元）· 放映时：按住柱子上下拖能改数，上面的按钮切换看哪一年</figcaption>
+    </figure>
+    <table class="data" id="rev">
+      <tr><th>月份</th><th>今年</th><th>去年</th><th>说明</th></tr>
+      <tr><td>7月</td><td data-play="edit">3900</td><td>3400</td><td class="note">暑期活动带动，新客占四成</td></tr>
+      <tr><td>8月</td><td data-play="edit">4250</td><td>3550</td><td class="note">老客复购为主</td></tr>
+      <tr><td>9月</td><td data-demo="type 6000">4650</td><td>3900</td><td class="note">开学季，企业单增加</td></tr>
+    </table>
+  </div>
+  <p class="foot">{{title}}</p>
+</section>
+
+<!-- 大数字（放映时从 0 滚到位：data-count）+ 进度环 -->
+<section class="slide">
+  <h2>三个数字看全年</h2>
+  <div class="kpis">
+    <div class="kpi" data-tilt data-detail="含线上 9,300 万、线下 3,500 万"><b data-count data-fly="rev">12,800</b><span>全年收入（万元）</span></div>
+    <div class="kpi" data-tilt data-detail="去年同期 31.5%"><b data-count>38.6%</b><span>毛利率</span></div>
+    <div class="kpi" data-tilt data-detail="其中企业客户 126 家"><b data-count>2,140</b><span>新增客户（家）</span></div>
+  </div>
+  <figure data-chart="ring" style="width:760px;margin:0 auto">
+    <script type="application/json">{"labels":["收入目标","回款","交付","满意度"],"series":[{"name":"完成度","values":[92,78,100,86]}],"notes":["差 8% 在十二月补齐","两笔大单年后到账","全部按期","抽样 400 家"]}</script>
+  </figure>
+  <p class="foot">{{title}}</p>
+</section>
+
+<!-- 现场改假设：拖滑块，数、图、结论一起变（data-calc / data-show）。上一页的 12,800 会飞过来（data-fly） -->
+<section class="slide">
+  <h2>明年能做到多少？拖一拖看</h2>
+  <div class="what">
+    <div class="knobs">
+      <label>明年增长率 <output for="g">20</output>%<input type="range" id="g" min="0" max="60" value="20"></label>
+      <label>涨价 <output for="p">5</output>%<input type="range" id="p" min="0" max="20" value="5"></label>
+      <label><input type="checkbox" id="sea" checked> 算上海外业务</label>
+      <p class="say">今年收入 <b data-name="base" data-fly="rev">12,800</b> 万。照这样，明年是 <b class="hl" data-name="next" data-calc="(base-1400)*(1+g/100)*(1+p/100)+sea*1400*(1+g/100)" data-format="0,0">15,764</b> 万，<span data-show="next>=16000">能过 1.6 亿的目标。</span><span data-show="next<16000">离 1.6 亿的目标还差 <b data-calc="16000-next" data-format="0,0">236</b> 万。</span></p>
+    </div>
+    <figure data-chart="bar" data-source="plan">
+      <table class="data small" id="plan">
+        <tr><th>季度</th><th>今年</th><th>明年</th></tr>
+        <tr><td>一季度</td><td>2600</td><td data-calc="2600*(1+g/100)*(1+p/100)" data-format="0">3276</td></tr>
+        <tr><td>二季度</td><td>3000</td><td data-calc="3000*(1+g/100)*(1+p/100)" data-format="0">3780</td></tr>
+        <tr><td>三季度</td><td>3300</td><td data-calc="3300*(1+g/100)*(1+p/100)" data-format="0">4158</td></tr>
+        <tr><td>四季度</td><td>3900</td><td data-calc="3900*(1+g/100)*(1+p/100)" data-format="0">4914</td></tr>
+      </table>
+    </figure>
+  </div>
+  <p class="foot">{{title}}</p>
+</section>
+
+<!-- 一张图讲完一个故事：每按一下，同一批柱子变成另一种看法（data-views） -->
+<section class="slide">
+  <h2>五个地区，换四种看法</h2>
+  <div class="story">
+    <figure data-chart data-views="bar | bar sort | stack sort | hbar sort | hbar sort only=今年">
+      <script type="application/json">{"labels":["华北","华东","西南","华南","海外"],"series":[{"name":"今年","values":[2600,4200,1500,3100,1400]},{"name":"去年","values":[2500,3300,900,2900,300]}]}</script>
+    </figure>
+    <ol>
+      <li data-at="1">先排个序：华东最大</li>
+      <li data-at="2">两年叠起来看总盘子</li>
+      <li data-at="3">横过来，名字看得清</li>
+      <li data-at="4">只留今年：海外从几乎没有到 1400</li>
+    </ol>
+  </div>
+  <p class="foot">{{title}}</p>
+</section>
+
+<!-- 点哪儿钻哪儿：数据里写 children，放映时点一根条就展开它里面的 -->
+<section class="slide">
+  <h2>点一根条，看它里面</h2>
+  <figure class="wide" data-chart="hbar">
+    <script type="application/json">{"labels":["华东","华南","华北","西南","海外"],"series":[{"name":"收入","values":[4200,3100,2600,1500,1400]}],
+"children":{
+ "华东":{"labels":["上海","杭州","南京","苏州"],"series":[{"name":"收入","values":[1900,1100,700,500]}],
+   "children":{"上海":{"labels":["订阅","服务","硬件"],"series":[{"name":"收入","values":[1100,550,250]}]},"杭州":{"labels":["订阅","服务","硬件"],"series":[{"name":"收入","values":[700,300,100]}]}}},
+ "华南":{"labels":["深圳","广州","厦门"],"series":[{"name":"收入","values":[1700,1000,400]}]},
+ "华北":{"labels":["北京","天津","济南"],"series":[{"name":"收入","values":[1800,500,300]}]},
+ "西南":{"labels":["成都","重庆"],"series":[{"name":"收入","values":[900,600]}]},
+ "海外":{"labels":["新加坡","日本","德国"],"series":[{"name":"收入","values":[700,450,250]}]}}}</script>
+    <figcaption>各地区收入（万元）· 放映时点一根条展开，点上面的「全部」退回</figcaption>
+  </figure>
+  <p class="foot">{{title}}</p>
+</section>
+
+<!-- 图表示例：叠起来的柱 / 横条 -->
+<section class="slide">
+  <h2>收入从哪来、哪里卖得好</h2>
+  <div class="two">
+    <figure data-chart="stack">
+      <h3>各季度收入构成</h3>
+      <script type="application/json">{"labels":["一季度","二季度","三季度","四季度"],"series":[{"name":"订阅","values":[1200,1500,1800,2300]},{"name":"服务","values":[800,900,950,1100]},{"name":"硬件","values":[400,380,520,700]}]}</script>
+    </figure>
+    <figure data-chart="hbar">
+      <h3>各地区收入</h3>
+      <script type="application/json">{"labels":["华东","华南","华北","西南","海外"],"series":[{"name":"收入","values":[4200,3100,2600,1500,1400]}],"notes":["上海、杭州两地占七成","","","成都新开分部","今年第一次出海"]}</script>
+    </figure>
+  </div>
+  <p class="foot">{{title}}</p>
+</section>
+
+<!-- 图表示例：面积 / 雷达 -->
+<section class="slide">
+  <h2>增长趋势和能力对比</h2>
+  <div class="two">
+    <figure data-chart="area">
+      <h3>月活用户（万）</h3>
+      <script type="application/json">{"labels":["1月","3月","5月","7月","9月","11月"],"series":[{"name":"月活","values":[32,41,48,66,83,104]}]}</script>
+    </figure>
+    <figure data-chart="radar">
+      <h3>我们和对手</h3>
+      <script type="application/json">{"labels":["功能","价格","服务","速度","口碑"],"series":[{"name":"我们","values":[90,70,85,80,75]},{"name":"对手","values":[75,85,60,70,80]}]}</script>
+    </figure>
+  </div>
+  <p class="foot">{{title}}</p>
+</section>
+
+<!-- 图表示例：环 / 漏斗 -->
+<section class="slide">
+  <h2>客户构成和转化</h2>
+  <div class="two">
+    <figure data-chart="donut">
+      <h3>客户类型</h3>
+      <script type="application/json">{"labels":["企业","个人","教育","政府"],"series":[{"name":"客户数","values":[860,720,380,180]}]}</script>
+    </figure>
+    <figure data-chart="funnel">
+      <h3>从看到买</h3>
+      <script type="application/json">{"labels":["看到","点进来","试用","下单","续费"],"series":[{"name":"人数","values":[50000,18000,6200,2100,1500]}]}</script>
+    </figure>
+  </div>
+  <p class="foot">{{title}}</p>
+</section>
+
+<!-- 结束页 -->
+<section class="slide end-page">
+  <h1>谢谢</h1>
+  <p>欢迎提问</p>
+</section>
+
+<!-- 这份幻灯片有哪些版式：新建一页时从这里挑。换了设计就改这里 -->
+<template data-oe-page="标题 + 要点"><section class="slide"><h2>这一页的标题</h2><ul><li>第一条要点</li><li>第二条要点</li><li>第三条要点</li></ul><p class="foot">{{title}}</p></section></template>
+<template data-oe-page="章节页"><section class="slide section"><p class="num">02</p><h1>这一章讲什么</h1></section></template>
+<template data-oe-page="左右两栏"><section class="slide"><h2>这一页的标题</h2><div class="cols"><div class="card"><h3>左边</h3><p>写左边的内容。</p></div><div class="card alt"><h3>右边</h3><p>写右边的内容。</p></div></div><p class="foot">{{title}}</p></section></template>
+<template data-oe-page="三个大数字"><section class="slide"><h2>这一页的标题</h2><div class="kpis"><div class="kpi"><b>100</b><span>第一个数字说的是什么</span></div><div class="kpi"><b>200</b><span>第二个数字</span></div><div class="kpi"><b>300</b><span>第三个数字</span></div></div><p class="foot">{{title}}</p></section></template>
+<template data-oe-page="封面"><section class="slide cover"><h1>标题</h1><p class="sub">一句话说清要讲什么</p><p class="who">汇报人 · 部门 · 日期</p></section></template>
+<template data-oe-page="结束页"><section class="slide end-page"><h1>谢谢</h1><p>欢迎提问</p></section></template>
+
+<script data-oe-lib="charts"></script>
+</body>
+</html>

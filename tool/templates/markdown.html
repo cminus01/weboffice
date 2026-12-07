@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<style>
+/* 经典 Markdown：像 GitHub 上的说明文档，标题、列表、代码、引用、表格 */
+:root{
+  --bg:#ffffff;
+  --ink:#1f2328;
+  --muted:#59636e;
+  --accent:#0969da;
+  --line:#d1d9e0;
+  --code-bg:#f6f8fa;
+  --font:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.7 var(--font)}
+.md{max-width:780px;margin:0 auto;padding:48px 24px 80px}
+.md h1{font-size:2em;margin:0 0 16px;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+.md h2{font-size:1.5em;margin:32px 0 16px;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+.md h3{font-size:1.25em;margin:24px 0 12px}
+.md p{margin:0 0 16px}
+.md ul,.md ol{margin:0 0 16px;padding-left:2em}
+.md li+li{margin-top:4px}
+.md a{color:var(--accent);text-decoration:none}
+.md code{font-family:var(--mono);font-size:85%;background:var(--code-bg);padding:.2em .4em;border-radius:6px}
+.md pre{background:var(--code-bg);padding:16px;border-radius:6px;overflow:auto;margin:0 0 16px;font:14px/1.5 var(--mono)}
+.md pre code{background:none;padding:0;font-size:100%}
+.md blockquote{margin:0 0 16px;padding:0 1em;color:var(--muted);border-left:.25em solid var(--line)}
+.md table{border-collapse:collapse;margin:0 0 16px}
+.md th,.md td{border:1px solid var(--line);padding:6px 13px}
+.md th{font-weight:600;background:var(--code-bg)}
+.md details{margin:0 0 16px;border:1px solid var(--line);border-radius:6px;padding:8px 14px}
+.md details[open]{padding-bottom:4px}
+.md summary{cursor:pointer;font-weight:600}
+.md details p{margin:8px 0}
+.md h4{font-size:1em;margin:24px 0 12px}
+.md h5{font-size:.875em;margin:24px 0 12px}
+.md h6{font-size:.85em;margin:24px 0 12px;color:var(--muted)}
+.md s{color:var(--muted)}
+.md pre{white-space:pre-wrap}
+.md blockquote + blockquote{margin-top:-16px}
+.md blockquote p:last-child{margin-bottom:0}
+.md li:has(> input[type=checkbox]),.md li:has(> label > input[type=checkbox]){list-style:none}
+.md li input[type=checkbox]{margin:0 .5em 0 -1.35em;width:15px;height:15px;accent-color:var(--accent);transform:translateY(2px);cursor:pointer}
+.md li:has(> input:checked){color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.md img{max-width:100%}
+@media (max-width:700px){.md{padding:28px 18px 90px}.md table{display:block;overflow-x:auto}}
+.md hr{border:0;height:1px;background:var(--line);margin:24px 0}
+.md ul ul{list-style:circle}.md ul ul ul{list-style:square}.md ol ol{list-style:lower-alpha}.md ol ol ol{list-style:lower-roman}.md li > ul,.md li > ol,.md ul > ul,.md ol > ol,.md ul > ol,.md ol > ul{margin-top:2px;margin-bottom:2px}
+</style>
+</head>
+<body>
+<main class="md">
+  <h1>{{title}}</h1>
+  <p>一句话介绍这是什么。点任意文字直接改；行首打 <code>- </code>、<code>1. </code>、<code>## </code>、<code>&gt; </code> 会自动变成列表、标题、引用。</p>
+
+  <h2>快速开始</h2>
+  <ol>
+    <li>下载这个文件</li>
+    <li>双击打开，直接在上面改</li>
+    <li>按 <code>Ctrl+S</code> 保存</li>
+  </ol>
+  <pre><code>python3 office.py new markdown 说明.html</code></pre>
+
+  <h2>功能</h2>
+  <ul>
+    <li><b>所见即所得</b>：看到的就是改的</li>
+    <li><b>一个文件</b>：发给别人，对方也能改</li>
+    <li><b>不怕乱</b>：Ctrl+Z 随时撤销</li>
+  </ul>
+
+  <h2>对比</h2>
+  <table>
+    <thead><tr><th>方式</th><th>能看</th><th>能改</th><th>要装软件</th></tr></thead>
+    <tbody>
+      <tr><td>普通网页</td><td>✓</td><td>✗</td><td>不用</td></tr>
+      <tr><td>这个文件</td><td>✓</td><td>✓</td><td>不用</td></tr>
+    </tbody>
+  </table>
+
+  <h2>待办</h2>
+  <ul>
+    <li><input type="checkbox" checked> 写好初稿</li>
+    <li><input type="checkbox"> 请同事看一遍</li>
+    <li><input type="checkbox"> 发出去</li>
+  </ul>
+
+  <details>
+    <summary>常见问题：改完怎么保存？</summary>
+    <p>按 Ctrl+S。用 Chrome / Edge 打开的本地文件会直接存回原文件；别的情况会下载一份改好的。勾选、展开这些状态也会一起存下来。</p>
+  </details>
+
+  <blockquote>提示：按住段落左侧可以拖动，上下换位置。</blockquote>
+</main>
+</body>
+</html>

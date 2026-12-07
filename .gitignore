@@ -1,0 +1,5 @@
+files/
+server.log
+__pycache__/
+*.pyc
+node_modules/

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<style>
+/* 经典文档：像 Word 一样一张白纸，标题分层级，打印就是 A4 */
+:root{
+  --bg:#f1f3f6;
+  --paper:#ffffff;
+  --ink:#1f2329;
+  --muted:#646a73;
+  --accent:#245bdb;
+  --line:#dee0e3;
+  --soft:#f5f6f7;
+  --font:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --size:16px;
+  --chart-1:#245bdb;
+  --chart-2:#2ea121;
+  --chart-3:#f80;
+}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:var(--size)/1.75 var(--font);padding:40px 16px}
+.doc{max-width:794px;margin:0 auto;background:var(--paper);box-sizing:border-box;padding:72px 84px;box-shadow:0 2px 12px rgba(31,35,41,.08);border-radius:4px}
+.doc h1{font-size:30px;line-height:1.35;margin:0 0 8px}
+.doc .meta{color:var(--muted);font-size:14px;margin:0 0 32px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.doc h2{font-size:22px;margin:36px 0 12px;padding-left:12px;border-left:4px solid var(--accent);line-height:1.3}
+.doc h3{font-size:18px;margin:24px 0 8px}
+.doc p{margin:0 0 12px}
+.doc ul,.doc ol{margin:0 0 12px;padding-left:1.6em}
+.doc li{margin:4px 0}
+.doc blockquote{margin:16px 0;padding:10px 16px;background:var(--soft);border-left:3px solid var(--line);color:var(--muted)}
+.doc table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:15px}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 12px;text-align:left}
+.doc th{background:var(--soft);font-weight:600}
+.doc figure{margin:16px 0 24px;padding:16px;border:1px solid var(--line);border-radius:6px}
+.doc figcaption{text-align:center;color:var(--muted);font-size:14px;margin-top:6px}
+.doc b,.doc strong{color:var(--ink)}
+.doc code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.92em}
+.doc details{margin:12px 0;padding:8px 14px;background:var(--soft);border-radius:6px}
+.doc summary{cursor:pointer;color:var(--muted)}
+.doc h4{font-size:16px;margin:20px 0 6px}
+.doc h5,.doc h6{font-size:15px;margin:16px 0 6px;color:var(--muted)}
+.doc a{color:var(--accent);text-decoration:none;border-bottom:1px solid currentColor}
+.doc s{color:var(--muted)}
+.doc hr{border:0;height:1px;background:var(--line);margin:28px 0}
+.doc pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:12px 0 16px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap}
+.doc pre code{background:none;padding:0;font-size:100%}
+.doc blockquote p:last-child{margin-bottom:0}
+.doc blockquote + blockquote{margin-top:-16px}
+.doc li:has(> input[type=checkbox]),.doc li:has(> label > input[type=checkbox]){list-style:none}
+.doc li input[type=checkbox]{margin:0 .5em 0 -1.35em;width:15px;height:15px;accent-color:var(--accent);transform:translateY(2px);cursor:pointer}
+.doc li:has(> input:checked){color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.doc img{max-width:100%}
+@media (max-width:700px){body{padding:12px 0 70px}.doc{padding:32px 22px;border-radius:0}.doc h1{font-size:26px}.doc table{display:block;overflow-x:auto}}
+@media print{body{background:none;padding:0}.doc{box-shadow:none;max-width:none;padding:0}@page{size:A4;margin:22mm 20mm}}
+.doc ul ul{list-style:circle}.doc ul ul ul{list-style:square}.doc ol ol{list-style:lower-alpha}.doc ol ol ol{list-style:lower-roman}.doc li > ul,.doc li > ol,.doc ul > ul,.doc ol > ol,.doc ul > ol,.doc ol > ul{margin-top:2px;margin-bottom:2px}
+</style>
+</head>
+<body>
+<article class="doc">
+  <h1>{{title}}</h1>
+  <p class="meta">作者 · 部门 · 2026 年 11 月</p>
+
+  <h2>一、背景</h2>
+  <p>这里写为什么要做这件事。点一下这段文字就能直接改，回车另起一段。</p>
+  <p>在新的一行开头打「- 」会变成列表，打「## 」会变成小标题。</p>
+
+  <h2>二、主要结论</h2>
+  <ul>
+    <li><b>结论一：</b>收入同比增长 18%，主要来自老客户续费。</li>
+    <li><b>结论二：</b>获客成本下降 12%，渠道结构更健康。</li>
+    <li><b>结论三：</b>客单价略有回落，需要关注。</li>
+  </ul>
+
+  <h2>三、数据</h2>
+  <table>
+    <thead><tr><th>指标</th><th>本季度</th><th>上季度</th><th>变化</th></tr></thead>
+    <tbody>
+      <tr><td>收入（万元）</td><td>12,800</td><td>10,850</td><td>+18%</td></tr>
+      <tr><td>新增客户</td><td>4,210</td><td>3,660</td><td>+15%</td></tr>
+      <tr><td>获客成本（元）</td><td>312</td><td>355</td><td>−12%</td></tr>
+    </tbody>
+  </table>
+  <p>下面这张表和图是连着的：改表里的数字，图马上跟着变（Tab 到下一格，上下键换行）。</p>
+  <table id="monthly">
+    <thead><tr><th>月份</th><th>今年</th><th>去年</th></tr></thead>
+    <tbody>
+      <tr><td>7月</td><td>3,900</td><td>3,400</td></tr>
+      <tr><td>8月</td><td>4,250</td><td>3,550</td></tr>
+      <tr><td>9月</td><td>4,650</td><td>3,900</td></tr>
+    </tbody>
+  </table>
+  <figure data-chart="bar" data-source="monthly">
+    <figcaption>图 1　各月收入（万元），数字来自上面的表</figcaption>
+  </figure>
+
+  <h2>四、下一步</h2>
+  <ul>
+    <li><input type="checkbox" checked> 稳住续费：给续费到期客户提前一个月提醒。</li>
+    <li><input type="checkbox"> 提客单价：推出年付优惠套餐。</li>
+  </ul>
+  <details>
+    <summary>附：数据口径说明（点开看）</summary>
+    <p>收入按确认收入计，不含退款；新增客户按首次付费计。</p>
+  </details>
+  <blockquote>备注：以上数据截至 9 月 30 日。</blockquote>
+</article>
+<script data-oe-lib="charts"></script>
+</body>
+</html>
