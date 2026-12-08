@@ -10,6 +10,34 @@
 (function () {
   var D = document, W = window;
   if (W.__oeSheet) return; W.__oeSheet = true;
+  function langOf() {
+    if (W.__oe && W.__oe.lang) return W.__oe.lang;
+    try { var sp = new URLSearchParams(location.search), q = sp.get('oe-lang') || sp.get('lang'); if (q === 'en' || q === 'zh') return q; } catch (e) {}
+    try { if (W.parent && W.parent !== W && (W.parent.__oeLang === 'en' || W.parent.__oeLang === 'zh')) return W.parent.__oeLang; } catch (e) {}
+    try { var s = localStorage.getItem('oe-lang'); if (s === 'en' || s === 'zh') return s; } catch (e) {}
+    var hl = (D.documentElement.getAttribute('lang') || '').trim().toLowerCase();
+    if (hl) return /^zh\b/.test(hl) ? 'zh' : 'en';
+    return /^zh\b/i.test(navigator.language || '') ? 'zh' : 'en';
+  }
+  function isEn() { return langOf() === 'en'; }
+  var EN = {
+    '表': 'Sheet', '改表格': 'Edit sheet', '改格子': 'Edit cell', '改列宽': 'Resize column', '填充': 'Fill',
+    '自动列宽': 'Auto-fit column', '表的名字': 'Sheet name', '改表名': 'Rename sheet', '填进选中的格子': 'Fill selection',
+    '填日期': 'Insert date', '清空': 'Clear', '剪切': 'Cut', '粘贴': 'Paste',
+    '这几行里有合并的格子，先取消合并再排序': 'Unmerge cells in these rows before sorting.',
+    '删除线': 'Strikethrough', '斜体': 'Italic', '下划线': 'Underline', '加粗': 'Bold', '对齐': 'Align',
+    '颜色': 'Color', '数字格式': 'Number format', '小数位': 'Decimals', '插入行': 'Insert row',
+    '插入列': 'Insert column', '删除行': 'Delete row', '删除列': 'Delete column', '排序': 'Sort',
+    '取消合并': 'Unmerge', '合并': 'Merge', '这一片里已经有合并的格子，先取消它': 'Selection already contains merged cells. Unmerge first.',
+    '冻结首行': 'Freeze top row', '自动换行': 'Wrap text', '清除': 'Clear', '求和': 'Sum',
+    '这个文件里没有读到表': 'No sheets found in this file.', '导入 Excel': 'Import Excel', '没能读这个文件：': 'Failed to read file: ',
+    '导入': 'Import', '不是 Excel 文件': 'Not a valid Excel file', '这个浏览器太旧，读不了 Excel 文件': 'This browser is too old to read Excel files',
+    '表格': 'Spreadsheet', '大于多少就标红？': 'Highlight red when greater than:', '小于多少就标红？': 'Highlight red when less than:',
+    '条件格式': 'Conditional formatting', '先选中要画成图的那一片格子（带上表头和名字那一列）': 'Select a range to chart first (including headers and labels).',
+    '插入图表': 'Insert chart', '改图表': 'Edit chart', '挪图表': 'Move chart', '筛选': 'Filter',
+    '至少留一张表': 'At least one sheet is required.', '删除表': 'Delete sheet', '加一张表': 'Add sheet'
+  };
+  function msg(s) { return isEn() ? (EN[s] || s) : s; }
   var ROW_H = 26, DEF_W = 96, HEAD_W = 46;
   function el(tag, attrs, html) { var e = D.createElement(tag); for (var k in attrs || {}) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; return e; }
   function gen(tag, cls, html) { return el(tag, { 'data-oe-gen': '', class: cls || '' }, html); }
@@ -162,9 +190,9 @@
     function cell(r, c, t) { t = t || T(); return t.rows[r] ? t.rows[r].cells[c] || null : null; }
     function newTable(name, r, c) { var t = el('table', { 'data-name': name }), b = el('tbody'); t.appendChild(b); for (var i = 0; i < r; i++) { var tr = el('tr'); for (var j = 0; j < c; j++) tr.appendChild(el('td')); b.appendChild(tr); } return t; }
     function normalize() { // 每行格子数补齐
-      if (!tables().length) box.appendChild(newTable('表1', 60, 20));
+      if (!tables().length) box.appendChild(newTable(msg('表') + '1', 60, 20));
       tables().forEach(function (t, i) {
-        if (!t.getAttribute('data-name')) t.setAttribute('data-name', '表' + (i + 1));
+        if (!t.getAttribute('data-name')) t.setAttribute('data-name', msg('表') + (i + 1));
         if (!t.rows.length) { var b = t.tBodies[0] || t.appendChild(el('tbody')); b.appendChild(el('tr')); }
         var n = 1; [].forEach.call(t.rows, function (r) { n = Math.max(n, r.cells.length); });
         [].forEach.call(t.rows, function (r) { while (r.cells.length < n) r.appendChild(el('td')); });
@@ -183,7 +211,7 @@
         var key = si + ',' + r + ',' + c; if (key in cache) return cache[key];
         var td = cell(r, c, ts[si]), v; if (!td) return '';
         var f = td.getAttribute('data-f');
-        if (f) { if (doing[key]) throw Err('#循环!'); doing[key] = 1; try { v = evalFormula(f.slice(1), look(si)); if (typeof v === 'number' && !isFinite(v)) v = Err('#NUM!'); } catch (e) { v = isErr(e) ? e : Err('#ERROR!'); } doing[key] = 0; }
+        if (f) { if (doing[key]) throw Err(isEn() ? '#CYCLE!' : '#循环!'); doing[key] = 1; try { v = evalFormula(f.slice(1), look(si)); if (typeof v === 'number' && !isFinite(v)) v = Err('#NUM!'); } catch (e) { v = isErr(e) ? e : Err('#ERROR!'); } doing[key] = 0; }
         else if (td.hasAttribute('data-v')) v = +td.getAttribute('data-v');
         else { var t = td.textContent, n = td.getAttribute('data-t') === 'n' ? parseNum(t) : null; v = n != null ? n : t; }
         cache[key] = v; return v;
@@ -210,9 +238,9 @@
     }
     function reshow(td) { var fm = td.getAttribute('data-fmt'); if (td.hasAttribute('data-f')) return; var n = td.hasAttribute('data-v') ? +td.getAttribute('data-v') : td.getAttribute('data-t') === 'n' ? parseNum(td.textContent) : null; if (n == null) return; if (fm) { td.setAttribute('data-v', String(n)); td.textContent = fmtNum(n, fm); } else { td.removeAttribute('data-v'); td.textContent = String(+n.toPrecision(15)); } }
     function done(label) { // 一步做完：重算、画、交给编辑功能记下来
-      if (label !== '粘贴' || (clip && clip.cut)) copyAt = null;
+      if ((label !== '粘贴' && label !== 'Paste') || (clip && clip.cut)) copyAt = null;
       recalc(); layout(); draw();
-      var api = W.__oe && W.__oe.api; if (api && api.commit) { busy = true; try { if (api.commit(box, label || '改表格')) S.at = Date.now(); } finally { busy = false; } }
+      var api = W.__oe && W.__oe.api; if (api && api.commit) { busy = true; try { if (api.commit(box, msg(label || '改表格'))) S.at = Date.now(); } finally { busy = false; } }
     }
 
     /* 画：行号列标、选框 */
@@ -228,7 +256,7 @@
       var fz = bar.querySelector('[data-a=freeze]'); if (fz) fz.classList.toggle('on', t.hasAttribute('data-freeze'));
       var h = ''; for (var c = 0; c < nC(t); c++) h += '<div class="oes-ch" data-c="' + c + '">' + colName(c) + '<i data-rs="' + c + '"></i></div>'; if (cols.__h !== h) { cols.innerHTML = h; cols.__h = h; }
       var hr = ''; for (var r = 0; r < nR(t); r++) hr += '<div class="oes-rh" data-r="' + r + '">' + (r + 1) + '</div>'; if (rows.__h !== hr) { rows.innerHTML = hr; rows.__h = hr; }
-      var th = ts.map(function (x, i) { return '<button class="oes-tab' + (i === cur ? ' on' : '') + '" data-tab="' + i + '">' + esc(x.getAttribute('data-name')) + '</button>'; }).join('') + '<button class="oes-tab add" data-tab="+" title="加一张表">＋</button><span class="oes-stat"></span>';
+      var th = ts.map(function (x, i) { return '<button class="oes-tab' + (i === cur ? ' on' : '') + '" data-tab="' + i + '">' + esc(x.getAttribute('data-name')) + '</button>'; }).join('') + '<button class="oes-tab add" data-tab="+" title="' + esc(msg('加一张表')) + '">＋</button><span class="oes-stat"></span>';
       if (tabs.__h !== th) { tabs.innerHTML = th; tabs.__h = th; }
     }
     function anchorOf(td) { if (td && td.hasAttribute('data-mg')) { var a = td.getAttribute('data-mg').split(','); return cell(+a[0], +a[1]) || td; } return td; }
@@ -268,7 +296,7 @@
       var bb = bar.querySelector('[data-a=bold]'); if (bb && td) bb.classList.toggle('on', /bold|[6-9]00/.test(td.style.fontWeight));
       var fs = bar.querySelector('.oes-fmt'); if (fs && td) fs.value = td.getAttribute('data-fmt') || '';
       var st = tabs.querySelector('.oes-stat'), nums = [], cnt = 0;
-      if (st) { if (n.r !== n.r2 || n.c !== n.c2) { each(function (x) { if (x.textContent !== '') cnt++; var v = x.hasAttribute('data-v') ? +x.getAttribute('data-v') : x.getAttribute('data-t') === 'n' ? parseNum(x.textContent) : null; if (v != null) nums.push(v); }); var sm = nums.reduce(function (a, b) { return a + b; }, 0); st.textContent = nums.length ? '求和 ' + fmtNum(+sm.toPrecision(12), '#,##0.##'.replace('.##', sm % 1 ? '.00' : '')) + '　平均 ' + fmtNum(sm / nums.length, '#,##0.00') + '　计数 ' + cnt : cnt ? '计数 ' + cnt : ''; } else st.textContent = ''; }
+      if (st) { if (n.r !== n.r2 || n.c !== n.c2) { each(function (x) { if (x.textContent !== '') cnt++; var v = x.hasAttribute('data-v') ? +x.getAttribute('data-v') : x.getAttribute('data-t') === 'n' ? parseNum(x.textContent) : null; if (v != null) nums.push(v); }); var sm = nums.reduce(function (a, b) { return a + b; }, 0); st.textContent = nums.length ? (isEn() ? 'Sum ' + fmtNum(+sm.toPrecision(12), '#,##0.##'.replace('.##', sm % 1 ? '.00' : '')) + '  Avg ' + fmtNum(sm / nums.length, '#,##0.00') + '  Count ' + cnt : '求和 ' + fmtNum(+sm.toPrecision(12), '#,##0.##'.replace('.##', sm % 1 ? '.00' : '')) + '　平均 ' + fmtNum(sm / nums.length, '#,##0.00') + '　计数 ' + cnt) : cnt ? (isEn() ? 'Count ' + cnt : '计数 ' + cnt) : ''; } else st.textContent = ''; }
     }
     function each(fn) { var n = norm(); for (var r = n.r; r <= n.r2; r++) for (var c = n.c; c <= n.c2; c++) { var td = cell(r, c); if (td) fn(td, r, c); } }
     function reveal() { var td = cell(sel.r2, sel.c2), t = T(); if (!td) return; var a = td.getBoundingClientRect(), b = t.getBoundingClientRect(); if (a.left < b.left) t.scrollLeft -= b.left - a.left; else if (a.right > b.left + t.clientWidth) t.scrollLeft += a.right - b.left - t.clientWidth; if (a.top < b.top) t.scrollTop -= b.top - a.top; else if (a.bottom > b.top + t.clientHeight) t.scrollTop += a.bottom - b.top - t.clientHeight; }
@@ -346,7 +374,7 @@
     });
     box.addEventListener('dblclick', function (e) {
       var rsd = e.target.getAttribute && e.target.getAttribute('data-rs'); if (rsd != null) { var cx = D.createElement('canvas').getContext('2d'), t0 = T(), wmax = 40; [].forEach.call(t0.rows, function (tr) { var td = tr.cells[+rsd]; if (!td || !td.textContent || td.colSpan > 1 || td.hasAttribute('data-mg')) return; var st = getComputedStyle(td); cx.font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily; wmax = Math.max(wmax, cx.measureText(td.textContent).width + 16); }); setColW(+rsd, Math.min(480, Math.ceil(wmax))); return done('自动列宽'); }
-      var h = hit(e); if (h && !editing) { sel = { r: h.r, c: h.c, r2: h.r, c2: h.c }; startEdit(); } var tb = e.target.closest('.oes-tab'); if (tb && tb.dataset.tab !== '+') { var t = tables()[+tb.dataset.tab], nm = prompt('表的名字', t.getAttribute('data-name')); if (nm && nm.trim()) { renameSheet(t, nm.trim()); done('改表名'); } } });
+      var h = hit(e); if (h && !editing) { sel = { r: h.r, c: h.c, r2: h.r, c2: h.c }; startEdit(); } var tb = e.target.closest('.oes-tab'); if (tb && tb.dataset.tab !== '+') { var t = tables()[+tb.dataset.tab], nm = prompt(msg('表的名字'), t.getAttribute('data-name')); if (nm && nm.trim()) { renameSheet(t, nm.trim()); done('改表名'); } } });
     function renameSheet(t, nm) { var old = t.getAttribute('data-name'); nm = nm.replace(/[!'"]/g, ''); t.setAttribute('data-name', nm); tables().forEach(function (x) { [].forEach.call(x.querySelectorAll('[data-f]'), function (td) { var f = td.getAttribute('data-f'); if (f.indexOf(old + '!') >= 0) td.setAttribute('data-f', f.split(old + '!').join(nm + '!')); }); }); }
     function fill(src, to, plainCopy) { // 往下或往右拖着填：公式跟着挪，等差的数接着排，别的照抄
       var down = to.r2 > src.r2, h = src.r2 - src.r + 1, w = src.c2 - src.c + 1; ensure(to.r2, to.c2);
@@ -432,7 +460,7 @@
     function insCol(at, cnt) { var t = T(); spanFix(false, at, cnt); [].forEach.call(t.rows, function (tr) { for (var i = 0; i < cnt; i++) tr.insertBefore(el('td'), tr.cells[at] || null); }); var cg = t.querySelector(':scope > colgroup'); if (cg) for (var i = 0; i < cnt; i++) cg.insertBefore(el('col'), cg.children[at] || null); remerge(t); fixRefs(function (r, c) { return [r, c >= at ? c + cnt : c]; }); }
     function delCol(at, cnt) { var t = T(); cnt = Math.min(cnt, nC(t) - 1); if (cnt < 1) return; spanFix(false, at, -cnt); [].forEach.call(t.rows, function (tr) { for (var i = 0; i < cnt; i++) tr.cells[at].remove(); }); remerge(t); var cg = t.querySelector(':scope > colgroup'); if (cg) for (var i = 0; i < cnt; i++) if (cg.children[at]) cg.children[at].remove(); fixRefs(function (r, c) { return c >= at && c < at + cnt ? null : [r, c >= at + cnt ? c - cnt : c]; }); }
     function sortRows(desc) { var n = norm(), t = T(), c = sel.c, r0 = n.r, r1 = n.r2; if (r0 === r1) { r0 = 1; r1 = 1; while (r1 + 1 < nR() && cell(r1 + 1, c).textContent !== '' && !/^(合计|总计|小计|合計|總計|total$|sum$)/i.test(cell(r1 + 1, 0).textContent.trim())) r1++; } if (r1 <= r0) return; // 只点了一个格子：排它所在的这一片（第一行当表头，「合计」那行不动）
-      var list = []; for (var r = r0; r <= r1; r++) list.push(t.rows[r]); if (list.some(function (tr) { return tr.querySelector('[data-mg],[colspan],[rowspan]'); })) return alert('这几行里有合并的格子，先取消合并再排序'); var key = function (tr) { var td = tr.cells[c], v = td.hasAttribute('data-v') ? +td.getAttribute('data-v') : td.getAttribute('data-t') === 'n' ? parseNum(td.textContent) : null; return v != null ? v : td.textContent; };
+      var list = []; for (var r = r0; r <= r1; r++) list.push(t.rows[r]); if (list.some(function (tr) { return tr.querySelector('[data-mg],[colspan],[rowspan]'); })) return alert(msg('这几行里有合并的格子，先取消合并再排序')); var key = function (tr) { var td = tr.cells[c], v = td.hasAttribute('data-v') ? +td.getAttribute('data-v') : td.getAttribute('data-t') === 'n' ? parseNum(td.textContent) : null; return v != null ? v : td.textContent; };
       var sorted = list.slice().sort(function (a, b) { var x = key(a), y = key(b); if (x === '' && y !== '') return 1; if (y === '' && x !== '') return -1; var d = typeof x === 'number' && typeof y === 'number' ? x - y : typeof x === 'number' ? -1 : typeof y === 'number' ? 1 : String(x).localeCompare(String(y), 'zh'); return desc ? -d : d; });
       var after = t.rows[r1].nextSibling, par = t.rows[r0].parentNode; sorted.forEach(function (tr) { par.insertBefore(tr, after); });
       sorted.forEach(function (tr, i) { var was = r0 + list.indexOf(tr), now = r0 + i; if (was !== now) [].forEach.call(tr.querySelectorAll('[data-f]'), function (td) { td.setAttribute('data-f', mapRefs(td.getAttribute('data-f'), function (r, cc, ar) { return [r === was && !ar ? now : r, cc]; })); }); }); } // 指着自己这一行的公式，跟着行一起走
@@ -452,10 +480,10 @@
       if (a === 'row-') { delRow(n.r, h); sel.r2 = sel.r = Math.min(n.r, nR() - 1); return done('删除行'); } if (a === 'col-') { delCol(n.c, w); sel.c2 = sel.c = Math.min(n.c, nC() - 1); return done('删除列'); }
       if (a === 'asc' || a === 'desc') { sortRows(a === 'desc'); return done('排序'); }
       if (a === 'merge') { if (td0.rowSpan > 1 || td0.colSpan > 1) { td0.removeAttribute('rowspan'); td0.removeAttribute('colspan'); remerge(); sel.r2 = sel.r; sel.c2 = sel.c; return done('取消合并'); }
-        if (h < 2 && w < 2) return; var top = cell(n.r, n.c), clash = false; each(function (td) { if (td !== top && (td.hasAttribute('data-mg') || td.rowSpan > 1 || td.colSpan > 1)) clash = true; }); if (clash) return alert('这一片里已经有合并的格子，先取消它');
+        if (h < 2 && w < 2) return; var top = cell(n.r, n.c), clash = false; each(function (td) { if (td !== top && (td.hasAttribute('data-mg') || td.rowSpan > 1 || td.colSpan > 1)) clash = true; }); if (clash) return alert(msg('这一片里已经有合并的格子，先取消它'));
         each(function (td) { if (td !== top && raw(td) !== '') setRaw(td, ''); }); if (h > 1) top.setAttribute('rowspan', h); if (w > 1) top.setAttribute('colspan', w); if (!top.style.textAlign) top.style.textAlign = 'center'; remerge(); sel = { r: n.r, c: n.c, r2: n.r2, c2: n.c2 }; return done('合并'); }
       if (a === 'filter') return filterMenu();
-      if (a === 'cf') { menu.innerHTML = '<div class="oes-mh">条件格式（对选中的格子）</div><button data-cf="bar">数据条</button><button data-cf="scale">色阶（红 → 黄 → 绿）</button><button data-cf="gt">大于…标红</button><button data-cf="lt">小于…标红</button><hr><button data-cf="clear">清除选区的条件格式</button>'; return showMenuAt(bar.querySelector('[data-a=cf]')); }
+      if (a === 'cf') { menu.innerHTML = isEn() ? '<div class="oes-mh">Conditional formatting (selection)</div><button data-cf="bar">Data bars</button><button data-cf="scale">Color scale (Red → Yellow → Green)</button><button data-cf="gt">Greater than… (red)</button><button data-cf="lt">Less than… (red)</button><hr><button data-cf="clear">Clear rules in selection</button>' : '<div class="oes-mh">条件格式（对选中的格子）</div><button data-cf="bar">数据条</button><button data-cf="scale">色阶（红 → 黄 → 绿）</button><button data-cf="gt">大于…标红</button><button data-cf="lt">小于…标红</button><hr><button data-cf="clear">清除选区的条件格式</button>'; return showMenuAt(bar.querySelector('[data-a=cf]')); }
       if (a === 'chart') return chartAdd();
       if (a === 'freeze') { var tt = T(); if (tt.hasAttribute('data-freeze')) tt.removeAttribute('data-freeze'); else tt.setAttribute('data-freeze', ''); return done('冻结首行'); }
       if (a === 'wrap') { var onw = !/wrap|normal/.test(td0.style.whiteSpace); each(function (td) { td.style.whiteSpace = onw ? 'pre-wrap' : ''; td.style.height = onw ? 'auto' : ''; td.style.wordBreak = onw ? 'break-all' : ''; if (!td.getAttribute('style')) td.removeAttribute('style'); }); return done('自动换行'); }
@@ -470,7 +498,7 @@
         var out = []; for (var i = 0; i <= lastR; i++) { var row = []; for (var j = 0; j <= lastC; j++) { var s = cell(i, j).textContent; row.push(/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s); } out.push(row.join(',')); }
         var lk = el('a', { download: t.getAttribute('data-name') + '.csv', href: URL.createObjectURL(new Blob(['﻿' + out.join('\r\n')], { type: 'text/csv' })) }); lk.click(); return; }
       if (a === 'import') { var fi = el('input', { type: 'file', accept: '.xlsx,.csv,.tsv,.txt' }); fi.onchange = function () { var f = fi.files[0]; if (!f) return;
-          if (/\.xlsx$/i.test(f.name)) return f.arrayBuffer().then(readXlsx).then(function (sheets) { if (!sheets.length) return alert('这个文件里没有读到表'); tables().forEach(function (x) { x.remove(); }); sheets.forEach(function (sh) { box.insertBefore(buildTable(sh), bar); }); cur = 0; sel = { r: 0, c: 0, r2: 0, c2: 0 }; done('导入 Excel'); }).catch(function (err) { alert('没能读这个文件：' + (err && err.message || err)); });
+          if (/\.xlsx$/i.test(f.name)) return f.arrayBuffer().then(readXlsx).then(function (sheets) { if (!sheets.length) return alert(msg('这个文件里没有读到表')); tables().forEach(function (x) { x.remove(); }); sheets.forEach(function (sh) { box.insertBefore(buildTable(sh), bar); }); cur = 0; sel = { r: 0, c: 0, r2: 0, c2: 0 }; done('导入 Excel'); }).catch(function (err) { alert(msg('没能读这个文件：') + (err && err.message || err)); });
           f.text().then(function (txt) { txt = txt.replace(/^\ufeff/, ''); var grid = /\t/.test(txt.split('\n')[0]) ? parseTsv(txt) : parseTsv(csvToTsv(txt)); ensure(grid.length - 1, Math.max.apply(null, grid.map(function (r) { return r.length; })) - 1); grid.forEach(function (r, i) { r.forEach(function (x, j) { setRaw(cell(i, j), x); }); }); sel = { r: 0, c: 0, r2: 0, c2: 0 }; done('导入'); }); }; fi.click(); return; }
     }
     /* ----- 读写 Excel 文件（.xlsx 是一个压缩包，里面是几份 XML；这里不靠任何外部库） ----- */
@@ -485,7 +513,7 @@
     }
     function inflate(u8, raw) { return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream(raw ? 'deflate-raw' : 'deflate'))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
     function unzip(buf) {
-      var u = new Uint8Array(buf), dv = new DataView(buf), i = u.length - 22; while (i >= 0 && dv.getUint32(i, true) !== 0x06054b50) i--; if (i < 0) throw new Error('不是 Excel 文件');
+      var u = new Uint8Array(buf), dv = new DataView(buf), i = u.length - 22; while (i >= 0 && dv.getUint32(i, true) !== 0x06054b50) i--; if (i < 0) throw new Error(msg('不是 Excel 文件'));
       var n = dv.getUint16(i + 10, true), off = dv.getUint32(i + 16, true), files = {}, jobs = [], td = new TextDecoder();
       for (var k = 0; k < n; k++) { var method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true), nl = dv.getUint16(off + 28, true), el2 = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true), lo = dv.getUint32(off + 42, true), name = td.decode(u.subarray(off + 46, off + 46 + nl));
         var ds = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = u.subarray(ds, ds + csize);
@@ -497,7 +525,7 @@
     var BUILTIN = { 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%' };
     function cleanFmt(f) { if (!f || /general/i.test(f)) return ''; f = f.split(';')[0].replace(/\\(.)/g, '$1').replace(/"([^"]*)"/g, '$1').replace(/\[[^\]]*\]/g, '').replace(/_.|\*./g, '').trim(); if (/[ymdhs]/i.test(f) && !/[0#]/.test(f)) return 'date'; var m = /^([^0#]*)([#,]*0(?:\.0+)?)(%?)/.exec(f); return m ? (m[1].replace(/[^¥$€£]/g, '') + (m[2].indexOf(',') >= 0 ? '#,##0' : '0') + ((/\.(0+)/.exec(m[2]) || [''])[0]) + m[3]) : ''; }
     function readXlsx(buf) {
-      if (!W.DecompressionStream) throw new Error('这个浏览器太旧，读不了 Excel 文件');
+      if (!W.DecompressionStream) throw new Error(msg('这个浏览器太旧，读不了 Excel 文件'));
       return unzip(buf).then(function (z) {
         var wb = xml(z['xl/workbook.xml']), rels = {}, sst = [], fmts = [], bolds = [];
         [].forEach.call(xml(z['xl/_rels/workbook.xml.rels'] || '<a/>').getElementsByTagName('Relationship'), function (r) { rels[r.getAttribute('Id')] = r.getAttribute('Target').replace(/^\/?(xl\/)?/, 'xl/'); });
@@ -566,7 +594,7 @@
       ].concat(sheetsXml.map(function (x, i) { return { name: 'xl/worksheets/sheet' + (i + 1) + '.xml', text: x }; }));
       return zip(files);
     }
-    function exportXlsx() { var nm = (D.title || '表格').replace(/[\\/:*?"<>|]/g, ' ').trim() || '表格', lk = el('a', { download: nm + '.xlsx', href: URL.createObjectURL(buildXlsx()) }); D.body.appendChild(lk); lk.click(); lk.remove(); }
+    function exportXlsx() { var nm = (D.title || msg('表格')).replace(/[\\/:*?"<>|]/g, ' ').trim() || msg('表格'), lk = el('a', { download: nm + '.xlsx', href: URL.createObjectURL(buildXlsx()) }); D.body.appendChild(lk); lk.click(); lk.remove(); }
     S.xlsx = { build: buildXlsx, read: readXlsx, load: function (buf) { return readXlsx(buf).then(function (sheets) { tables().forEach(function (x) { x.remove(); }); sheets.forEach(function (sh) { box.insertBefore(buildTable(sh), bar); }); cur = 0; sel = { r: 0, c: 0, r2: 0, c2: 0 }; done('导入 Excel'); }); } };
     /* ----- 筛选：按某一列的值，只留下勾中的那些行 ----- */
     function filterOf(t) { try { return JSON.parse((t || T()).getAttribute('data-filter') || '{}'); } catch (e) { return {}; } }
@@ -577,7 +605,8 @@
       for (var r = 1; r <= end; r++) { var v = t.rows[r].cells[c].textContent; if (!seen[v]) { seen[v] = 1; vals.push(v); } }
       vals.sort(function (a, b) { var x = parseNum(a), y = parseNum(b); return x != null && y != null ? x - y : String(a).localeCompare(String(b), 'zh'); });
       var on = f[c] || vals;
-      menu.innerHTML = '<div class="oes-mh">按「' + esc(t.rows[0].cells[c].textContent || colName(c) + ' 列') + '」筛选</div><div class="oes-ml">' + vals.map(function (v, i) { return '<label><input type="checkbox" data-i="' + i + '"' + (on.indexOf(v) >= 0 ? ' checked' : '') + '> ' + (v === '' ? '（空的）' : esc(v)) + '</label>'; }).join('') + '</div><hr><button data-fl="all">全选</button><button data-fl="none">全不选</button><button data-fl="ok" class="p">确定</button>' + (Object.keys(f).length ? '<button data-fl="clear">清除全部筛选</button>' : '');
+      var colLabel = t.rows[0].cells[c].textContent || (isEn() ? 'Column ' + colName(c) : colName(c) + ' 列');
+      menu.innerHTML = '<div class="oes-mh">' + (isEn() ? 'Filter by “' + esc(colLabel) + '”' : '按「' + esc(colLabel) + '」筛选') + '</div><div class="oes-ml">' + vals.map(function (v, i) { return '<label><input type="checkbox" data-i="' + i + '"' + (on.indexOf(v) >= 0 ? ' checked' : '') + '> ' + (v === '' ? (isEn() ? '(Blank)' : '（空的）') : esc(v)) + '</label>'; }).join('') + '</div><hr><button data-fl="all">' + (isEn() ? 'Select all' : '全选') + '</button><button data-fl="none">' + (isEn() ? 'Clear all' : '全不选') + '</button><button data-fl="ok" class="p">' + (isEn() ? 'OK' : '确定') + '</button>' + (Object.keys(f).length ? '<button data-fl="clear">' + (isEn() ? 'Clear all filters' : '清除全部筛选') + '</button>' : '');
       menu.__vals = vals; menu.__col = c; showMenuAt(bar.querySelector('[data-a=filter]'));
     }
     function showMenuAt(btn) { menu.hidden = false; var o = box.getBoundingClientRect(), b = btn.getBoundingClientRect(); menu.style.left = Math.max(4, Math.min(b.left - o.left, o.width - menu.offsetWidth - 6)) + 'px'; menu.style.top = (b.bottom - o.top + 4) + 'px'; }
@@ -602,12 +631,12 @@
     }
     function cfAdd(k) { var n = norm(), t = T(), list = cfOf(t), rg = addr(n.r, n.c) + ':' + addr(n.r2, n.c2), rule = { r: rg, k: k };
       if (k === 'clear') list = list.filter(function (x) { var g = rangeRC(x.r); return g.r2 < n.r || g.r > n.r2 || g.c2 < n.c || g.c > n.c2; });
-      else { if (k === 'gt' || k === 'lt') { var v = parseNum(prompt(k === 'gt' ? '大于多少就标红？' : '小于多少就标红？', '') || ''); if (v == null) return; rule.v = v; } list.push(rule); }
+      else { if (k === 'gt' || k === 'lt') { var v = parseNum(prompt(msg(k === 'gt' ? '大于多少就标红？' : '小于多少就标红？'), '') || ''); if (v == null) return; rule.v = v; } list.push(rule); }
       if (list.length) t.setAttribute('data-cf', JSON.stringify(list)); else t.removeAttribute('data-cf'); done('条件格式'); }
     /* ----- 图表：读选中的那一片格子，浮在表格上；数变了跟着变 ----- */
     var PAL = ['#1a73e8', '#ea4335', '#fbbc04', '#34a853', '#a142f4', '#24c1e0', '#ff6d01'];
     function chartsEl() { return [].slice.call(box.querySelectorAll(':scope > figure[data-oes-chart]')); }
-    function chartAdd() { var n = norm(); if (n.r === n.r2 && n.c === n.c2) return alert('先选中要画成图的那一片格子（带上表头和名字那一列）');
+    function chartAdd() { var n = norm(); if (n.r === n.r2 && n.c === n.c2) return alert(msg('先选中要画成图的那一片格子（带上表头和名字那一列）'));
       var f = el('figure', { 'data-oes-chart': '', 'data-of': T().getAttribute('data-name'), 'data-range': addr(n.r, n.c) + ':' + addr(n.r2, n.c2), 'data-kind': 'bar' }); f.style.cssText = 'left:' + Math.round(box.clientWidth * .42) + 'px;top:130px;width:440px;height:290px'; box.insertBefore(f, bar); done('插入图表'); }
     function chartDraw() {
       var names = tables().map(function (t) { return t.getAttribute('data-name'); }), curName = T().getAttribute('data-name');
@@ -629,7 +658,7 @@
             if (kind === 'line') { svg += '<polyline fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" points="' + sr.vals.map(function (v, i) { return (L + bw * (i + .5)) + ',' + (Tp + ph * (1 - Math.max(0, v) / top)); }).join(' ') + '"/>'; sr.vals.forEach(function (v, i) { svg += '<circle cx="' + (L + bw * (i + .5)) + '" cy="' + (Tp + ph * (1 - Math.max(0, v) / top)) + '" r="3.5" fill="' + col + '"/>'; }); }
             else { var gw = bw * .7, w1 = gw / series.length; sr.vals.forEach(function (v, i) { var hh = ph * Math.max(0, v) / top; svg += '<rect x="' + (L + bw * i + (bw - gw) / 2 + w1 * si + 1) + '" y="' + (Tp + ph - hh) + '" width="' + Math.max(1, w1 - 2) + '" height="' + hh + '" rx="2" fill="' + col + '"/>'; }); }
             if (sr.name) svg += '<rect x="' + (L + si * 90) + '" y="4" width="10" height="10" rx="2" fill="' + col + '"/><text x="' + (L + si * 90 + 14) + '" y="13">' + esc(sr.name.slice(0, 9)) + '</text>'; }); }
-        var h = '<div class="oes-chh" data-oe-gen><span>' + esc(f.getAttribute('data-range')) + '</span><button data-ck="bar"' + (kind === 'bar' ? ' class="on"' : '') + '>柱</button><button data-ck="line"' + (kind === 'line' ? ' class="on"' : '') + '>线</button><button data-ck="pie"' + (kind === 'pie' ? ' class="on"' : '') + '>饼</button><button data-ck="x" title="删掉这张图">✕</button></div><div data-oe-gen>' + svg + '</svg></div><i class="oes-chr" data-oe-gen></i>';
+        var h = '<div class="oes-chh" data-oe-gen><span>' + esc(f.getAttribute('data-range')) + '</span><button data-ck="bar"' + (kind === 'bar' ? ' class="on"' : '') + '>' + (isEn() ? 'Bar' : '柱') + '</button><button data-ck="line"' + (kind === 'line' ? ' class="on"' : '') + '>' + (isEn() ? 'Line' : '线') + '</button><button data-ck="pie"' + (kind === 'pie' ? ' class="on"' : '') + '>' + (isEn() ? 'Pie' : '饼') + '</button><button data-ck="x" title="' + (isEn() ? 'Delete chart' : '删掉这张图') + '">✕</button></div><div data-oe-gen>' + svg + '</svg></div><i class="oes-chr" data-oe-gen></i>';
         if (f.__h !== h) { f.innerHTML = h; f.__h = h; }
       });
     }
@@ -654,14 +683,23 @@
     function csvToTsv(t) { var out = '', q = false; for (var i = 0; i < t.length; i++) { var ch = t[i]; if (ch === '"') { q = !q; out += ch; } else if (ch === ',' && !q) out += '\t'; else out += ch; } return out; }
 
     /* 工具条、公式栏、右键菜单、表名 */
-    bar.innerHTML = '<div class="oes-tools">' +
-      '<button data-a="undo" title="撤销 Ctrl+Z">↶</button><button data-a="redo" title="重做">↷</button><i></i>' +
-      '<button data-a="bold" title="加粗 Ctrl+B"><b>B</b></button><button data-a="italic" title="斜体 Ctrl+I"><i style="all:unset;font-style:italic;font-family:Georgia,serif">I</i></button><button data-a="underline" title="下划线 Ctrl+U"><u>U</u></button><button data-a="left" title="靠左">⇤</button><button data-a="center" title="居中">↔</button><button data-a="right" title="靠右">⇥</button>' +
-      '<label title="底色"><span style="background:#ffe9a8">底</span><input type="color" data-c="bg" value="#fff3bf"></label><label title="字的颜色"><span style="color:#d6336c">字</span><input type="color" data-c="fg" value="#d6336c"></label><button data-a="clear" title="清掉内容和格式">清除</button><i></i>' +
-      '<select class="oes-fmt" title="数字格式"><option value="">常规</option><option value="0">整数</option><option value="0.00">两位小数</option><option value="#,##0">千分位</option><option value="#,##0.00">千分位.00</option><option value="0%">百分比</option><option value="0.0%">百分比.0</option><option value="¥#,##0.00">¥ 金额</option></select><button data-a="dec+" title="多一位小数">.0→</button><button data-a="dec-" title="少一位小数">←.0</button><i></i>' +
-      '<button data-a="row+" title="在下面插入一行">＋行</button><button data-a="col+" title="在右边插入一列">＋列</button><button data-a="row-" title="删除选中的行">－行</button><button data-a="col-" title="删除选中的列">－列</button><i></i>' +
-      '<button data-a="merge" title="把选中的格子合成一个；已合并的再点一下拆开">合并</button><button data-a="wrap" title="字太长时在格子里换行">换行</button><button data-a="freeze" title="往下滚时第一行不动">冻结首行</button><i></i><button data-a="asc" title="按当前列从小到大排">排序↑</button><button data-a="desc" title="按当前列从大到小排">排序↓</button><button data-a="sum" title="求和">Σ</button><button data-a="filter" title="按当前这一列的值筛选">筛选</button><button data-a="cf" title="数据条、色阶、标红">条件格式</button><button data-a="chart" title="把选中的格子画成图">图表</button><i></i>' +
-      '<button data-a="import" title="打开 Excel（.xlsx）或 CSV 文件">导入</button><button data-a="xlsx" title="存成 Excel 文件（.xlsx）">导出 Excel</button><button data-a="csv" title="导出成 CSV">CSV</button></div>' +
+    function toolsHtml() {
+      if (isEn()) return '<button data-a="undo" title="Undo Ctrl+Z">↶</button><button data-a="redo" title="Redo">↷</button><i></i>' +
+        '<button data-a="bold" title="Bold Ctrl+B"><b>B</b></button><button data-a="italic" title="Italic Ctrl+I"><i style="all:unset;font-style:italic;font-family:Georgia,serif">I</i></button><button data-a="underline" title="Underline Ctrl+U"><u>U</u></button><button data-a="left" title="Align left">⇤</button><button data-a="center" title="Align center">↔</button><button data-a="right" title="Align right">⇥</button>' +
+        '<label title="Fill color"><span style="background:#ffe9a8">Bg</span><input type="color" data-c="bg" value="#fff3bf"></label><label title="Text color"><span style="color:#d6336c">A</span><input type="color" data-c="fg" value="#d6336c"></label><button data-a="clear" title="Clear contents and formatting">Clear</button><i></i>' +
+        '<select class="oes-fmt" title="Number format"><option value="">General</option><option value="0">Integer</option><option value="0.00">0.00</option><option value="#,##0">1,000</option><option value="#,##0.00">1,000.00</option><option value="0%">Percent</option><option value="0.0%">0.0%</option><option value="¥#,##0.00">¥ Currency</option><option value="$#,##0.00">$ Currency</option></select><button data-a="dec+" title="More decimals">.0→</button><button data-a="dec-" title="Fewer decimals">←.0</button><i></i>' +
+        '<button data-a="row+" title="Insert row below">+Row</button><button data-a="col+" title="Insert column right">+Col</button><button data-a="row-" title="Delete selected rows">-Row</button><button data-a="col-" title="Delete selected columns">-Col</button><i></i>' +
+        '<button data-a="merge" title="Merge selected cells; click again to unmerge">Merge</button><button data-a="wrap" title="Wrap long text in cells">Wrap</button><button data-a="freeze" title="Freeze top row while scrolling">Freeze row</button><i></i><button data-a="asc" title="Sort ascending by column">Sort↑</button><button data-a="desc" title="Sort descending by column">Sort↓</button><button data-a="sum" title="AutoSum">Σ</button><button data-a="filter" title="Filter by column">Filter</button><button data-a="cf" title="Data bars, color scales, highlights">Format</button><button data-a="chart" title="Create chart from selection">Chart</button><i></i>' +
+        '<button data-a="import" title="Import Excel (.xlsx) or CSV">Import</button><button data-a="xlsx" title="Export as Excel (.xlsx)">Export Excel</button><button data-a="csv" title="Export as CSV">CSV</button>';
+      return '<button data-a="undo" title="撤销 Ctrl+Z">↶</button><button data-a="redo" title="重做">↷</button><i></i>' +
+        '<button data-a="bold" title="加粗 Ctrl+B"><b>B</b></button><button data-a="italic" title="斜体 Ctrl+I"><i style="all:unset;font-style:italic;font-family:Georgia,serif">I</i></button><button data-a="underline" title="下划线 Ctrl+U"><u>U</u></button><button data-a="left" title="靠左">⇤</button><button data-a="center" title="居中">↔</button><button data-a="right" title="靠右">⇥</button>' +
+        '<label title="底色"><span style="background:#ffe9a8">底</span><input type="color" data-c="bg" value="#fff3bf"></label><label title="字的颜色"><span style="color:#d6336c">字</span><input type="color" data-c="fg" value="#d6336c"></label><button data-a="clear" title="清掉内容和格式">清除</button><i></i>' +
+        '<select class="oes-fmt" title="数字格式"><option value="">常规</option><option value="0">整数</option><option value="0.00">两位小数</option><option value="#,##0">千分位</option><option value="#,##0.00">千分位.00</option><option value="0%">百分比</option><option value="0.0%">百分比.0</option><option value="¥#,##0.00">¥ 金额</option><option value="$#,##0.00">$ 美元</option></select><button data-a="dec+" title="多一位小数">.0→</button><button data-a="dec-" title="少一位小数">←.0</button><i></i>' +
+        '<button data-a="row+" title="在下面插入一行">＋行</button><button data-a="col+" title="在右边插入一列">＋列</button><button data-a="row-" title="删除选中的行">－行</button><button data-a="col-" title="删除选中的列">－列</button><i></i>' +
+        '<button data-a="merge" title="把选中的格子合成一个；已合并的再点一下拆开">合并</button><button data-a="wrap" title="字太长时在格子里换行">换行</button><button data-a="freeze" title="往下滚时第一行不动">冻结首行</button><i></i><button data-a="asc" title="按当前列从小到大排">排序↑</button><button data-a="desc" title="按当前列从大到小排">排序↓</button><button data-a="sum" title="求和">Σ</button><button data-a="filter" title="按当前这一列的值筛选">筛选</button><button data-a="cf" title="数据条、色阶、标红">条件格式</button><button data-a="chart" title="把选中的格子画成图">图表</button><i></i>' +
+        '<button data-a="import" title="打开 Excel（.xlsx）或 CSV 文件">导入</button><button data-a="xlsx" title="存成 Excel 文件（.xlsx）">导出 Excel</button><button data-a="csv" title="导出成 CSV">CSV</button>';
+    }
+    bar.innerHTML = '<div class="oes-tools">' + toolsHtml() + '</div>' +
       '<div class="oes-fbar"><span class="oes-name">A1</span><span class="oes-fxl">fx</span><input class="oes-fx" spellcheck="false" autocomplete="off"></div>';
     bar.addEventListener('mousedown', function (e) { if (!/^(INPUT|SELECT|OPTION)$/.test(e.target.tagName)) e.preventDefault(); });
     bar.addEventListener('click', function (e) { var b = e.target.closest('button[data-a]'); if (b) { if (editing) endEdit(true); act(b.dataset.a); } });
@@ -673,8 +711,8 @@
     box.addEventListener('contextmenu', function (e) {
       var tb = e.target.closest('.oes-tab'), inGrid = hit(e) || e.target.closest('.oes-ch,.oes-rh');
       if (!tb && !inGrid) return; e.preventDefault();
-      menu.innerHTML = tb && tb.dataset.tab !== '+' ? '<button data-m="ren:' + tb.dataset.tab + '">改名</button><button data-m="del:' + tb.dataset.tab + '">删除这张表</button>'
-        : '<button data-a="row^">上面插入行</button><button data-a="row+">下面插入行</button><button data-a="col<">左边插入列</button><button data-a="col+">右边插入列</button><hr><button data-a="row-">删除行</button><button data-a="col-">删除列</button><hr><button data-a="asc">升序排</button><button data-a="desc">降序排</button><button data-a="clear">清除</button>';
+      menu.innerHTML = tb && tb.dataset.tab !== '+' ? (isEn() ? '<button data-m="ren:' + tb.dataset.tab + '">Rename</button><button data-m="del:' + tb.dataset.tab + '">Delete sheet</button>' : '<button data-m="ren:' + tb.dataset.tab + '">改名</button><button data-m="del:' + tb.dataset.tab + '">删除这张表</button>')
+        : (isEn() ? '<button data-a="row^">Insert row above</button><button data-a="row+">Insert row below</button><button data-a="col<">Insert column left</button><button data-a="col+">Insert column right</button><hr><button data-a="row-">Delete row</button><button data-a="col-">Delete column</button><hr><button data-a="asc">Sort ascending</button><button data-a="desc">Sort descending</button><button data-a="clear">Clear</button>' : '<button data-a="row^">上面插入行</button><button data-a="row+">下面插入行</button><button data-a="col<">左边插入列</button><button data-a="col+">右边插入列</button><hr><button data-a="row-">删除行</button><button data-a="col-">删除列</button><hr><button data-a="asc">升序排</button><button data-a="desc">降序排</button><button data-a="clear">清除</button>');
       menu.hidden = false; var o = box.getBoundingClientRect(); menu.style.left = Math.min(e.clientX - o.left, o.width - 170) + 'px'; menu.style.top = Math.min(e.clientY - o.top, o.height - menu.offsetHeight - 6) + 'px';
     });
     menu.addEventListener('mousedown', function (e) { e.preventDefault(); e.stopPropagation(); });
@@ -685,17 +723,18 @@
         if (Object.keys(f).length) t.setAttribute('data-filter', JSON.stringify(f)); else t.removeAttribute('data-filter'); applyFilter(t); menu.hidden = true; return done('筛选'); }
       if (b.dataset.cf) { menu.hidden = true; return cfAdd(b.dataset.cf); }
       menu.hidden = true; if (b.dataset.a) return act(b.dataset.a); var p = b.dataset.m.split(':'), t = tables()[+p[1]];
-      if (p[0] === 'ren') { var nm = prompt('表的名字', t.getAttribute('data-name')); if (nm && nm.trim()) { renameSheet(t, nm.trim()); done('改表名'); } }
-      if (p[0] === 'del') { if (tables().length < 2) return alert('至少留一张表'); if (confirm('删除「' + t.getAttribute('data-name') + '」？')) { t.remove(); cur = 0; done('删除表'); } } });
+      if (p[0] === 'ren') { var nm = prompt(msg('表的名字'), t.getAttribute('data-name')); if (nm && nm.trim()) { renameSheet(t, nm.trim()); done('改表名'); } }
+      if (p[0] === 'del') { if (tables().length < 2) return alert(msg('至少留一张表')); if (confirm(isEn() ? ('Delete “' + t.getAttribute('data-name') + '”?') : ('删除「' + t.getAttribute('data-name') + '」？'))) { t.remove(); cur = 0; done('删除表'); } } });
     tabs.addEventListener('mousedown', function (e) { e.preventDefault(); });
     tabs.addEventListener('click', function (e) { var b = e.target.closest('.oes-tab'); if (!b) return; if (editing) endEdit(true);
-      if (b.dataset.tab === '+') { var names = tables().map(function (t) { return t.getAttribute('data-name'); }), i = names.length + 1; while (names.indexOf('表' + i) >= 0) i++; box.insertBefore(newTable('表' + i, 60, 20), bar); cur = tables().length - 1; sel = { r: 0, c: 0, r2: 0, c2: 0 }; return done('加一张表'); }
+      if (b.dataset.tab === '+') { var names = tables().map(function (t) { return t.getAttribute('data-name'); }), pfx = msg('表'), i = names.length + 1; while (names.indexOf(pfx + i) >= 0) i++; box.insertBefore(newTable(pfx + i, 60, 20), bar); cur = tables().length - 1; sel = { r: 0, c: 0, r2: 0, c2: 0 }; return done('加一张表'); }
       cur = +b.dataset.tab; sel = { r: 0, c: 0, r2: 0, c2: 0 }; layout(); draw(); focus(); });
     box.addEventListener('scroll', function (e) { if (e.target === T()) draw(); }, true);
     W.addEventListener('resize', draw);
 
     function mount() { [bar, corner, cols, rows, over, tabs, menu].forEach(function (x) { if (x.parentNode !== box) box.appendChild(x); }); }
     S.refresh = function () { if (busy) return; normalize(); chartsEl().forEach(function (f) { f.__h = null; }); mount(); cols.__h = rows.__h = tabs.__h = null; recalc(); layout(); draw(); };
+    S.relabel = function () { var tl = bar.querySelector('.oes-tools'); if (tl) tl.innerHTML = toolsHtml(); menu.hidden = true; chartsEl().forEach(function (f) { f.__h = null; }); tabs.__h = null; layout(); draw(); };
     S.busy = function () { return busy; };
     normalize(); tables().forEach(function (t) { remerge(t); applyFilter(t); }); mount(); recalc(); layout(); draw(); setTimeout(draw, 60); setTimeout(draw, 400);
   }
@@ -747,5 +786,6 @@
     [].forEach.call(D.querySelectorAll('[data-sheet]'), function (b) { if (!b.__oes) { b.__oes = new Sheet(b); sheets.push(b.__oes); } });
   }
   var pend; D.addEventListener('oe:change', function () { sheets.forEach(function (s) { if (!s.busy()) s.dirty = true; }); clearTimeout(pend); pend = setTimeout(function () { sheets.forEach(function (s) { if (s.dirty) { s.dirty = false; s.refresh(); } }); }, 20); }); // 撤销、重做之后：照页面上的内容重画
+  D.addEventListener('oe:lang', function () { sheets.forEach(function (s) { if (s.relabel) s.relabel(); }); });
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();

@@ -23,6 +23,11 @@
     ST.head = '<!DOCTYPE html>\n<html' + attrs + '>\n<head>' + pre + self.outerHTML;
     D.write('<plaintext data-oe-raw style="display:none">');
     D.addEventListener('DOMContentLoaded', function () {
+      try {
+        var nav = W.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        var st = nav && nav.serverTiming;
+        if (st) for (var k = 0; k < st.length; k++) if (st[k].name === 'oe-rev' && st[k].description) { ST.navRev = st[k].description; break; }
+      } catch (e) {}
       var raw = ST.head + D.querySelector('plaintext[data-oe-raw]').textContent;
       var model = new DOMParser().parseFromString(raw, 'text/html');
       ST.model = model; ST.next = 0;
@@ -48,6 +53,153 @@
   var PAGE_SEL = '.slide,[data-page]';
   var SVG_PART = { g: 1, text: 1, circle: 1, rect: 1, ellipse: 1, path: 1, line: 1, polyline: 1, polygon: 1, image: 1, use: 1, foreignObject: 1 };
   var REPLACED = /^(IMG|VIDEO|CANVAS|IFRAME|INPUT|BUTTON|SELECT|TEXTAREA|svg)$/;
+
+  /* ---------- 界面语言（中 / EN）---------- */
+  function detectLang() {
+    try { var sp = new URLSearchParams(location.search), q = sp.get('oe-lang') || sp.get('lang'); if (q === 'en' || q === 'zh') return q; } catch (e) {}
+    try { if (W.parent && W.parent !== W && (W.parent.__oeLang === 'en' || W.parent.__oeLang === 'zh')) return W.parent.__oeLang; } catch (e) {}
+    try { var s = localStorage.getItem('oe-lang'); if (s === 'en' || s === 'zh') return s; } catch (e) {}
+    var hl = (D.documentElement.getAttribute('lang') || '').trim().toLowerCase();
+    if (hl) return /^zh\b/.test(hl) ? 'zh' : 'en';
+    return /^zh\b/i.test(navigator.language || '') ? 'zh' : 'en';
+  }
+  var LANG = detectLang();
+  ST.lang = LANG;
+  function isEn() { return LANG === 'en'; }
+  var I18N = {
+    '没有可以撤销的了': 'Nothing to undo',
+    '这个网页在你打开之后被别人改过': 'This page was modified after you opened it',
+    '直接保存会盖掉对方的改动（对方那份会留在历史版本里）。': 'Saving directly will overwrite their changes (their copy stays in version history).',
+    '先不存': 'Cancel', '另存一份我的': 'Save as copy', '用我的盖掉': 'Overwrite',
+    '已保存到本地服务': 'Saved to local server', '网页': 'Web Page', '已写入所选文件：': 'Saved to file: ',
+    '已下载副本，重新打开它即可继续编辑': 'Downloaded a copy — reopen it to keep editing',
+    '已发起本地副本下载，请确认下载完成；本地服务尚未保存': 'Started downloading a local copy — verify the download completed; local server was not updated',
+    '保存到本地服务失败': 'Could not save to local server',
+    '未保存到本地服务，你的改动仍在当前页面。可稍后重试 Ctrl+S，或先存一份本地副本。': 'Not saved to the local server — your edits are still on this page. Retry Ctrl+S later, or save a local copy now.',
+    '稍后重试': 'Retry later', '存为本地副本': 'Save local copy',
+    '改样式': 'Style', '链接地址（留空是去掉链接）': 'Link URL (leave blank to remove)', '旋转': 'Rotate',
+    '先选中两样以上（按住 Shift 点，或拉框）': 'Select at least 2 items first (Shift+click or marquee drag)',
+    '只有同一页里自由摆放的东西能组合': 'Only freely positioned items on the same page can be grouped',
+    '组合': 'Group', '取消组合': 'Ungroup', '改备注': 'Notes', '替换': 'Replace',
+    '选中三样以上才能排等距': 'Select at least 3 items to distribute evenly', '等距': 'Distribute', '挪页': 'Reorder slide',
+    '已经在最上面了': 'Already at the top', '已经在最下面了': 'Already at the bottom', '置顶': 'Bring to front', '置底': 'Send to back',
+    '剪切': 'Cut', '复制': 'Copy', '复制这一页': 'Copy slide', '粘贴': 'Paste', '复制一份': 'Duplicate',
+    '放到最上面': 'Bring to front', '上移一层': 'Bring forward', '下移一层': 'Send backward', '放到最下面': 'Send to back',
+    '左右翻转': 'Flip horizontal', '上下翻转': 'Flip vertical',
+    '横向等距': 'Distribute horizontally', '纵向等距': 'Distribute vertically',
+    '在后面新建一页': 'New slide after', '复制一份这一页': 'Duplicate slide', '删除': 'Delete',
+    '选中外面那一层': 'Select parent', '改源码': 'Edit HTML', '翻转': 'Flip', '居中': 'Center',
+    '这是这样东西的网页源码，标签、样式、内容都能改；改完点「好」，改错了 Ctrl+Z 退回。': 'Edit the raw HTML, attributes, and inline styles of this element. Click OK to apply, or Ctrl+Z to undo.',
+    '源码不完整，没有改': 'Invalid HTML; nothing changed',
+    '点两下改字': 'Double-click to edit', '小标题': 'Heading', '插入': 'Insert',
+    '先点一下要贴到的那一页': 'Click the target slide first before pasting',
+    '对齐': 'Align', '改字': 'Edit text', '拖出一份': 'Duplicate', '挪动': 'Move', '改控件': 'Edit control',
+    '换位置': 'Reorder', '改大小': 'Resize', '这是整篇文档，不能整个删掉': 'Cannot delete the entire document',
+    '上移': 'Move up', '下移': 'Move down', '空白页': 'Blank slide', '新建页': 'New slide',
+    '新的一页': 'New slide', '点这里输入内容': 'Click to add content', '微调': 'Nudge',
+    '已复制这样东西的格式，选中别的按 Ctrl+Shift+V 套上去': 'Style copied — select another item and press Ctrl+Shift+V to apply',
+    '套格式': 'Paste style', '这里没有单独放数据': 'No embedded JSON data found here',
+    '改数据': 'Edit data', '改完点「好」，图会按新的数重画': 'Click OK when done — the chart will redraw with the new data.',
+    '格式不对，没有改': 'Invalid JSON; nothing changed', '换主题': 'Change theme',
+    '浏览器拦住了新窗口：请允许这个网页弹出窗口': 'Popup blocked — please allow popups for this page',
+    '演讲者视图': 'Presenter View', '计时归零': 'Reset timer', '‹ 上一步': '‹ Prev', '下一步 ›': 'Next ›',
+    '现在大屏上': 'On Screen', '下一步': 'Next', '备注': 'Notes', '现在 ': 'Now ', '放完了': 'End of presentation',
+    '下一步（还是这一页）': 'Next step (same slide)', '下一页': 'Next slide', '后面没有了': 'No more slides',
+    '这一页没有写备注': 'No speaker notes for this slide',
+    '动效已关（再按 V 打开）': 'Animations paused (press V to resume)', '动效已打开': 'Animations resumed',
+    '在选中的那页后面加一页': 'Add a slide after the selected slide', '＋ 新建页': '+ New slide', '换页的顺序': 'Reorder slides',
+    '按住上下拖，换位置': 'Drag up or down to reorder', '已保存': 'Saved', '未保存': 'Unsaved',
+    '撤销 Ctrl+Z': 'Undo Ctrl+Z', '重做 Ctrl+Shift+Z': 'Redo Ctrl+Shift+Z',
+    '这一页的备注': 'Speaker notes for this slide', '目录': 'Outline',
+    '显示 / 收起左边的缩略图': 'Toggle slide thumbnails', '缩略图': 'Slides',
+    '插入文本框、形状、图片、表格': 'Insert text, shapes, images, tables', '＋ 插入': '+ Insert',
+    '每次保存的时间、改了哪几行': 'Save history & line diffs', '历史': 'History',
+    '主题': 'Theme', '▶ 放映': '▶ Present', '保存': 'Save',
+    '上一步 ←': 'Previous ←', '下一步 → / 空格': 'Next → / Space',
+    '另开一个窗口：这一页、下一步、备注、计时（C）': 'Open presenter window: current, next, notes, timer (C)',
+    '显示 / 收起这一页的备注 S': 'Toggle notes overlay (S)', '再演示一遍 R': 'Replay demo (R)',
+    '↻ 演示': '↻ Replay', '退出放映 Esc': 'Exit presentation (Esc)',
+    '查找': 'Find', '上一个 Shift+Enter': 'Previous (Shift+Enter)', '下一个 Enter': 'Next (Enter)',
+    '替换成': 'Replace with', '全部替换': 'Replace all', '关闭 Esc': 'Close (Esc)',
+    '这一页讲的时候要说的话（只有自己看得到，放映时按 S 显示）': 'Speaker notes for this slide (visible only to you; press S while presenting)',
+    '文本框': 'Text box', '图片…': 'Image…', '表格': 'Table', '矩形': 'Rectangle', '圆': 'Circle', '线': 'Line', '分割线': 'Divider',
+    '拖着转（按住 Shift 每 15° 一档）': 'Drag to rotate (hold Shift for 15° steps)',
+    '粗体 Ctrl+B': 'Bold Ctrl+B', '斜体 Ctrl+I': 'Italic Ctrl+I', '下划线 Ctrl+U': 'Underline Ctrl+U',
+    '删除线': 'Strikethrough', '字的颜色': 'Text color', '高亮': 'Highlight', '链接': 'Link',
+    '加链接 / 改链接': 'Add / edit link', '清格式': 'Clear', '去掉这几个字的格式': 'Clear text formatting',
+    '正文': 'Text', '变回普通的一段': 'Normal paragraph', '大标题': 'Heading 1', '标题': 'Heading',
+    '• 列表': '• List', '1. 列表': '1. List', '完成': 'Done',
+    '左对齐': 'Align left', '左右居中': 'Align center', '右对齐': 'Align right',
+    '顶对齐': 'Align top', '上下居中': 'Align middle', '底对齐': 'Align bottom',
+    '整体放到这一页左右正中': 'Center horizontally on slide', '整体放到这一页上下正中': 'Center vertically on slide',
+    '复制此页': 'Duplicate', '改这一页的网页源码': 'Edit slide HTML', '删除此页': 'Delete slide', '▶ 从这页放映': '▶ Present from here',
+    'Enter / 双击': 'Enter / Double-click', '字小一点': 'Decrease font size', '字大一点': 'Increase font size',
+    '加粗': 'Bold', '填充色': 'Fill color', '底色': 'Background',
+    '靠左': 'Align left', '靠右': 'Align right',
+    '放到这一页左右正中': 'Center horizontally on slide', '放到这一页上下正中': 'Center vertically on slide',
+    '更多：层次、组合、改源码…（右键也行）': 'More: layers, group, HTML… (or right-click)',
+    '去掉': 'Clear', '别的颜色': 'Custom color',
+    '历史（每次保存）': 'History (every save)', '读取中…': 'Loading…',
+    '还没有存过，没有旧的版本。': 'No saves yet — no previous versions.',
+    '历史（每次保存，新的在上面）': 'History (newest first)', '内容没变': 'No content change',
+    '改了什么': 'Diff', '看存之前的样子': 'View snapshot',
+    '读不到历史，后台可能没开。': 'Cannot load history — is the server running?',
+    '没有改字': 'No text changes', '读不到': 'Failed to load', '没找到': 'Not found',
+    '（这一页没有备注）': '(No speaker notes for this slide)',
+    '这个网页没把颜色、字体写在开头（:root），没法统一换。': 'This page does not define CSS variables in :root, so theme colors cannot be edited here.',
+    '主题：改这里，全篇跟着变': 'Theme: edit here to update the whole page',
+    '取消': 'Cancel', '好': 'OK',
+    '加一行': 'Add row', '加一列': 'Add column', '删掉一行': 'Delete row', '删掉一列': 'Delete column',
+    '合并格子': 'Merge cells', '拆开格子': 'Split cells', '清空格子': 'Clear cells',
+    '有合并的格子，先拆开再挪': 'Split merged cells before moving',
+    '表头和正文之间不能互相挪': 'Cannot move rows between table header and body',
+    '挪一行': 'Move row', '挪一列': 'Move column', '改列宽': 'Resize column',
+    '至少留一行；要删整张表，点左上角的小方块再按 Delete': 'Keep at least one row. To delete the whole table, select it and press Delete.',
+    '至少留一列；要删整张表，点左上角的小方块再按 Delete': 'Keep at least one column. To delete the whole table, select it and press Delete.',
+    '改表格': 'Edit table', '合并': 'Merge', '合并成一个格子': 'Merge into one cell',
+    '拆开': 'Split', '把合并的格子拆回去': 'Split merged cells', '格子的底色': 'Cell background',
+    '左': 'L', '中': 'C', '右': 'R', '＋行': '+Row', '下面加一行': 'Insert row below',
+    '＋列': '+Col', '右边加一列': 'Insert column right', '－行': '-Row', '删掉选中的行': 'Delete selected rows',
+    '－列': '-Col', '删掉选中的列': 'Delete selected columns', '清空': 'Clear', '清空内容 Delete': 'Clear contents (Delete)',
+    '上面插入一行': 'Insert row above', '下面插入一行': 'Insert row below',
+    '左边插入一列': 'Insert column left', '右边插入一列': 'Insert column right',
+    '清空内容': 'Clear contents', '删除整张表': 'Delete table',
+    '删掉这一列': 'Delete column', '删掉这一行': 'Delete row',
+    '拖着改列宽': 'Drag to resize column', '在这里加一列': 'Insert column here', '在这里加一行': 'Insert row here',
+    '点一下选中这一列，拖着挪位置': 'Click to select column, drag to move',
+    '点一下选中这一行，拖着挪位置': 'Click to select row, drag to move',
+    '在下面加一块': 'Add block below',
+    '基础': 'Basic', '普通的一段': 'Plain paragraph', '一级标题': 'Large heading',
+    '中标题': 'Heading 2', '二级标题': 'Medium heading', '三级标题': 'Small heading',
+    '列表': 'Bulleted list', '带圆点的列表': 'Simple bulleted list',
+    '编号列表': 'Numbered list', '1. 2. 3. 往下排': '1. 2. 3. ordered list',
+    '待办': 'To-do list', '带勾选框的清单': 'Checklist with checkboxes',
+    '引用': 'Quote', '引用一段话': 'Blockquote', '代码块': 'Code block', '等宽字体的代码': 'Monospace code block',
+    '高亮块': 'Callout', '带底色的一块，用来强调': 'Highlighted callout box',
+    '高亮块 · 蓝': 'Callout · Blue', '高亮块 · 绿': 'Callout · Green', '高亮块 · 红': 'Callout · Red',
+    '写要强调的内容': 'Write highlighted text here', '一条横线': 'Horizontal divider',
+    '三行三列，行列随时加': '3×3 table, add rows/cols anytime', '图片': 'Image', '从电脑里选一张图': 'Choose an image from disk',
+    '块': 'Block', '这个网页的': 'Page blocks', '没有对得上的': 'No matching blocks',
+    '输入文字，或者打「/」插入标题、表格、图片…': 'Type text, or press "/" to insert headings, tables, images…',
+    '加一段': 'Add paragraph', '版式': 'Layout', '改内容': 'Edit content'
+  };
+  function T(s) { return LANG === 'en' ? (I18N[s] || s) : s; }
+  function setLang(lg, fromStorage) {
+    if ((lg !== 'zh' && lg !== 'en') || lg === LANG) return;
+    LANG = lg; ST.lang = lg;
+    if (!fromStorage) {
+      try { localStorage.setItem('oe-lang', lg); } catch (e) {}
+      if (W.parent && W.parent !== W) try { W.parent.postMessage({ oeLang: lg }, location.origin); } catch (e) {}
+    }
+    if (ui && ui.relabel) ui.relabel();
+    if (TB && TB.relabel) TB.relabel();
+    if (SL && SL.relabel) SL.relabel();
+    if (film) filmDraw();
+    pvRelabel();
+    docSync();
+    tell('oe:lang', D, { lang: lg });
+  }
+  W.addEventListener('storage', function (e) { if (e.key === 'oe-lang' && (e.newValue === 'zh' || e.newValue === 'en')) setLang(e.newValue, true); });
 
   /* ---------- 小工具 ---------- */
   function idOf(e) { return e && e.getAttribute && e.getAttribute('data-oe'); }
@@ -224,13 +376,13 @@
     var inv = [];
     list.forEach(function (p) { var r = prim(p); if (r) inv.unshift(r); });
     if (!inv.length) return;
-    undoStack.push({ redo: list, undo: inv, label: label }); redoStack = [];
+    undoStack.push({ redo: list, undo: inv, label: T(label) }); redoStack = [];
     if (undoStack.length > 200) undoStack.shift();
     changed();
   }
-  function record(redoList, undoList, label) { undoStack.push({ redo: redoList, undo: undoList, label: label }); redoStack = []; changed(); }
+  function record(redoList, undoList, label) { undoStack.push({ redo: redoList, undo: undoList, label: T(label) }); redoStack = []; changed(); }
   function undo() {
-    var op = undoStack.pop(); if (!op) return toast('没有可以撤销的了');
+    var op = undoStack.pop(); if (!op) return toast(T('没有可以撤销的了'));
     op.undo.forEach(prim); redoStack.push(op); select(null); changed();
   }
   function redo() {
@@ -238,7 +390,8 @@
     op.redo.forEach(prim); undoStack.push(op); select(null); changed();
   }
   function tell(name, target, detail) { try { (target || D).dispatchEvent(new CustomEvent(name, { bubbles: true, detail: detail || {} })); } catch (e) {} }
-  function changed() { dirty = true; refreshAll(); ui.status(); tell('oe:change'); filmLater(); }
+  var saveSeq = 0;
+  function changed() { saveSeq++; dirty = true; refreshAll(); ui.status(); tell('oe:change'); filmLater(); }
   function afterLiveChange(l) { tell('oe:change'); }
   function selectAllIn(e) { var r = D.createRange(); r.selectNodeContents(e); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
   D.addEventListener('input', function (e) { if (edit && e.target === edit.root) tell('oe:input', e.target); }, true); // 正在打字：想边打边变的网页可以听这个
@@ -254,31 +407,55 @@
   function fileName() { var n = decodeURIComponent(location.pathname.split('/').pop() || ''); return /\.html?$/i.test(n) ? n : 'page.html'; }
   async function save() {
     commitEdit();
-    var html = serialize();
-    if (/^https?:$/.test(location.protocol) && ST.putOk !== false) { // 文件是从「首页」那种能收文件的地方打开的：直接存回原处
+    var seq = saveSeq, html = serialize();
+    var markSaved = function () { if (saveSeq === seq) { dirty = false; ui.status(); } };
+    if (ST.putOk == null && ST.revProbe) {
+      try { await ST.revProbe; } catch (e) {}
+    }
+    if (ST.putOk === true) { // 已确认当前页由支持保存协议的本地服务提供：直接存回原处
+      var errMsg = '';
       try {
-        var post = function (extra) { return fetch(location.pathname + '?oe-save=1' + (ST.rev ? '&rev=' + ST.rev : '') + (extra || ''), { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: html }).then(function (res) { return res.ok ? res.json().catch(function () { return null; }) : null; }); };
+        var post = function (extra) {
+          return fetch(location.pathname + '?oe-save=1' + (ST.rev ? '&rev=' + ST.rev : '') + (extra || ''), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-OE': '1', 'X-OE-Lang': LANG },
+            body: html
+          }).then(function (res) {
+            return res.json().catch(function () { return null; }).then(function (j) {
+              if (!res.ok) { errMsg = (j && j.error) || ('HTTP ' + res.status); return null; }
+              return j;
+            });
+          });
+        };
         var rj = await post();
         if (rj && rj.oeConflict) { // 打开之后，别人（或另一个窗口）已经存过新的了
-          var pick = await ui.ask('这个网页在你打开之后被别人改过', '直接保存会盖掉对方的改动（对方那份会留在历史版本里）。', ['先不存', '另存一份我的', '用我的盖掉']);
-          if (pick === 0 || pick == null) return;
+          var pick = await ui.ask(T('这个网页在你打开之后被别人改过'), T('直接保存会盖掉对方的改动（对方那份会留在历史版本里）。'), [T('先不存'), T('另存一份我的'), T('用我的盖掉')]);
+          if (pick === 0 || pick == null) return false;
           rj = await post(pick === 1 ? '&mode=copy' : '&mode=force');
-          if (rj && rj.copy) { dirty = false; ui.status(); toast('已另存为「' + rj.copy.split('/').pop().replace(/\.html?$/i, '') + '」，原来那份没动'); return; }
+          if (rj && rj.copy) { var cn = rj.copy.split('/').pop().replace(/\.html?$/i, ''); markSaved(); toast(isEn() ? ('Saved copy to local server as “' + cn + '”; original untouched') : ('已另存到本地服务「' + cn + '」，原来那份没动')); return true; }
         }
-        if (rj && rj.oeSaved) { if (rj.rev) ST.rev = rj.rev; dirty = false; ui.status(); toast('已存好'); return; }
-      } catch (e) {}
-      ST.putOk = false;
+        if (rj && rj.oeSaved) { if (rj.rev) ST.rev = rj.rev; markSaved(); toast(T('已保存到本地服务')); return true; }
+      } catch (e) {
+        errMsg = (e && e.message) || '';
+      }
+      var detail = T('未保存到本地服务，你的改动仍在当前页面。可稍后重试 Ctrl+S，或先存一份本地副本。') + (errMsg ? ' (' + errMsg + ')' : '');
+      var act = await ui.ask(T('保存到本地服务失败'), detail, [T('稍后重试'), T('存为本地副本')]);
+      if (act !== 1) return false;
     }
     if (W.showSaveFilePicker && W.isSecureContext) {
       try {
-        if (!ST.fh) ST.fh = await W.showSaveFilePicker({ suggestedName: fileName(), types: [{ description: '网页', accept: { 'text/html': ['.html', '.htm'] } }] });
+        if (!ST.fh) ST.fh = await W.showSaveFilePicker({ suggestedName: fileName(), types: [{ description: T('网页'), accept: { 'text/html': ['.html', '.htm'] } }] });
         var w = await ST.fh.createWritable(); await w.write(html); await w.close();
-        dirty = false; ui.status(); toast('已存好：' + ST.fh.name); return;
-      } catch (e) { if (e && e.name === 'AbortError') return; }
+        markSaved(); toast(T('已写入所选文件：') + ST.fh.name); return true;
+      } catch (e) { if (e && e.name === 'AbortError') return false; }
     }
     var a = el(D, 'a', { download: fileName(), href: URL.createObjectURL(new Blob([html], { type: 'text/html' })) });
     D.documentElement.appendChild(a); a.click(); a.remove();
-    dirty = false; ui.status(); toast('已下载改好的文件，用它替换原来的就行');
+    if (ST.putOk === true) {
+      toast(T('已发起本地副本下载，请确认下载完成；本地服务尚未保存'));
+      return false;
+    }
+    markSaved(); toast(T('已下载副本，重新打开它即可继续编辑')); return true;
   }
   W.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -311,7 +488,7 @@
   function fmtText(what, val) { // 改字的时候：对选中的那几个字起作用
     if (!edit) return;
     if (what === 'fg' || what === 'hl') { D.execCommand('styleWithCSS', false, true); D.execCommand(what === 'fg' ? 'foreColor' : 'hiliteColor', false, val || (what === 'fg' ? 'inherit' : 'transparent')); D.execCommand('styleWithCSS', false, false); return; }
-    if (what === 'link') { var s = getSelection(), a = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentNode).closest('a'), url = prompt('链接地址（留空是去掉链接）', a ? a.getAttribute('href') : 'https://'); if (url == null) return; if (a && s.isCollapsed) { var r = D.createRange(); r.selectNodeContents(a); s.removeAllRanges(); s.addRange(r); } return url ? D.execCommand('createLink', false, url) : D.execCommand('unlink'); }
+    if (what === 'link') { var s = getSelection(), a = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentNode).closest('a'), url = prompt(T('链接地址（留空是去掉链接）'), a ? a.getAttribute('href') : 'https://'); if (url == null) return; if (a && s.isCollapsed) { var r = D.createRange(); r.selectNodeContents(a); s.removeAllRanges(); s.addRange(r); } return url ? D.execCommand('createLink', false, url) : D.execCommand('unlink'); }
     if (/^(p|h1|h2|h3|blockquote)$/.test(what)) return D.execCommand('formatBlock', false, what);
     D.execCommand({ b: 'bold', i: 'italic', u: 'underline', s: 'strikeThrough', ul: 'insertUnorderedList', ol: 'insertOrderedList', clear: 'removeFormat' }[what]);
   }
@@ -331,14 +508,14 @@
   function pct(v, total) { return r2(v / (total || 1) * 100) + '%'; }
   function group() {
     var list = picked().filter(function (x) { return !x.matches(PAGE_SEL) && !isSvgPart(x); }), par = list[0] && list[0].parentElement;
-    if (list.length < 2) return toast('先选中两样以上（按住 Shift 点，或拉框）');
-    if (list.some(function (x) { return x.parentElement !== par || moveInfo(x).kind !== 'abs' || !x.offsetParent || x.offsetParent !== list[0].offsetParent; })) return toast('只有同一页里自由摆放的东西能组合');
-    var op = list[0].offsetParent, pw = op.clientWidth, ph = op.clientHeight, L = 1e9, T = 1e9, R = -1e9, B = -1e9;
-    list.forEach(function (x) { L = Math.min(L, x.offsetLeft); T = Math.min(T, x.offsetTop); R = Math.max(R, x.offsetLeft + x.offsetWidth); B = Math.max(B, x.offsetTop + x.offsetHeight); });
+    if (list.length < 2) return toast(T('先选中两样以上（按住 Shift 点，或拉框）'));
+    if (list.some(function (x) { return x.parentElement !== par || moveInfo(x).kind !== 'abs' || !x.offsetParent || x.offsetParent !== list[0].offsetParent; })) return toast(T('只有同一页里自由摆放的东西能组合'));
+    var op = list[0].offsetParent, pw = op.clientWidth, ph = op.clientHeight, L = 1e9, top0 = 1e9, R = -1e9, B = -1e9;
+    list.forEach(function (x) { L = Math.min(L, x.offsetLeft); top0 = Math.min(top0, x.offsetTop); R = Math.max(R, x.offsetLeft + x.offsetWidth); B = Math.max(B, x.offsetTop + x.offsetHeight); });
     var order = [].slice.call(par.children).filter(function (x) { return list.indexOf(x) >= 0; }), g = M.createElement('div');
-    g.setAttribute('data-group', ''); g.setAttribute('style', 'position:absolute;left:' + pct(L, pw) + ';top:' + pct(T, ph) + ';width:' + pct(R - L, pw) + ';height:' + pct(B - T, ph));
+    g.setAttribute('data-group', ''); g.setAttribute('style', 'position:absolute;left:' + pct(L, pw) + ';top:' + pct(top0, ph) + ';width:' + pct(R - L, pw) + ';height:' + pct(B - top0, ph));
     order.forEach(function (x) { var mm = modelOf(x), c = mm.cloneNode(true), tall = !!mm.style.height || /^(IMG|VIDEO|CANVAS|svg)$/.test(x.tagName);
-      c.setAttribute('style', styleWith(mm, { left: pct(x.offsetLeft - L, R - L), top: pct(x.offsetTop - T, B - T), right: 'auto', bottom: 'auto', width: pct(x.offsetWidth, R - L), height: tall ? pct(x.offsetHeight, B - T) : null }) || ''); g.appendChild(c); });
+      c.setAttribute('style', styleWith(mm, { left: pct(x.offsetLeft - L, R - L), top: pct(x.offsetTop - top0, B - top0), right: 'auto', bottom: 'auto', width: pct(x.offsetWidth, R - L), height: tall ? pct(x.offsetHeight, B - top0) : null }) || ''); g.appendChild(c); });
     g.setAttribute('data-oe', ++ST.next);
     var last = modelOf(order[order.length - 1]), ops = [{ t: 'insert', html: g.outerHTML, pid: idOf(par), nid: nextTaggedId(last) }].concat(order.map(function (x) { return { t: 'remove', id: idOf(x) }; }));
     // 先删原来的再放组合进去（里面的东西编号不变，连着它们的线照样认得）
@@ -401,7 +578,7 @@
   function findClose() { FIND.q = ''; FIND.hits = []; FIND.i = -1; findPaint(); }
 
   function distribute(axis) { // 三样以上：两头不动，中间的排成等距
-    var list = picked().filter(function (x) { return !x.matches(PAGE_SEL); }); if (list.length < 3) return toast('选中三样以上才能排等距');
+    var list = picked().filter(function (x) { return !x.matches(PAGE_SEL); }); if (list.length < 3) return toast(T('选中三样以上才能排等距'));
     var h = axis === 'h', rs = list.map(function (x) { return { e: x, r: rectOf(x) }; }).sort(function (a, b) { return h ? a.r.left - b.r.left : a.r.top - b.r.top; });
     var total = rs.reduce(function (a, x) { return a + (h ? x.r.width : x.r.height); }, 0), first = rs[0].r, last = rs[rs.length - 1].r, span = (h ? last.right - first.left : last.bottom - first.top), gap = (span - total) / (rs.length - 1), pos = h ? first.left : first.top;
     var els = [], ds = []; rs.forEach(function (x) { els.push(x.e); ds.push(h ? { dx: pos - x.r.left, dy: 0 } : { dx: 0, dy: pos - x.r.top }); pos += (h ? x.r.width : x.r.height) + gap; });
@@ -411,7 +588,7 @@
   function toEdgePage(pg, last) { var ps = pages(), m = modelOf(pg), i = ps.indexOf(pg); if (!m || (last ? i === ps.length - 1 : i === 0)) return; var id = idOf(pg), ref = last ? nextTaggedId(modelOf(ps[ps.length - 1])) : idOf(ps[0]); run([{ t: 'remove', id: id }, { t: 'insert', html: m.outerHTML, pid: idOf(m.parentNode), nid: ref }], '挪页'); var l = liveOf(id); if (l) { l.scrollIntoView({ block: 'center' }); select(l); } }
   function toEdge(e, front) { // 放到最上面 / 最下面一层
     var m = modelOf(e); if (!m) return; var sibs = [].filter.call(m.parentNode.children, function (x) { return x.hasAttribute('data-oe') && !/^(SCRIPT|STYLE)$/.test(x.tagName); }), i = sibs.indexOf(m);
-    if (front ? i === sibs.length - 1 : i === 0) return toast(front ? '已经在最上面了' : '已经在最下面了');
+    if (front ? i === sibs.length - 1 : i === 0) return toast(T(front ? '已经在最上面了' : '已经在最下面了'));
     var id = idOf(m); run([{ t: 'remove', id: id }, { t: 'insert', html: m.outerHTML, svg: isSvgPart(e), pid: idOf(m.parentNode), nid: front ? nextTaggedId(sibs[sibs.length - 1]) : idOf(sibs[0]) }], front ? '置顶' : '置底'); select(liveOf(id));
   }
   function copySel(cut) { // 不经过键盘的复制（右键菜单用）
@@ -423,16 +600,16 @@
   }
   function ctxItems(onPage) {
     var one = sel && multi.length < 2 && !sel.matches(PAGE_SEL), many = multi.length > 1, pg = sel && sel.matches(PAGE_SEL), it = [];
-    if (one || many) it.push(['剪切', 'Ctrl+X', function () { copySel(true); }], ['复制', 'Ctrl+C', function () { copySel(false); }]);
-    if (pg) it.push(['复制这一页', 'Ctrl+C', function () { copySel(false); }]);
-    if (clipObj) it.push(['粘贴', 'Ctrl+V', function () { pasteObjects(); }]);
-    if (one) it.push(['复制一份', 'Ctrl+D', function () { duplicate(sel); }], ['-'], ['放到最上面', '', function () { toEdge(sel, true); }], ['上移一层', 'Ctrl+Shift+]', function () { shiftEl(sel, 1); }], ['下移一层', 'Ctrl+Shift+[', function () { shiftEl(sel, -1); }], ['放到最下面', '', function () { toEdge(sel, false); }]);
-    if (one && freeAt(sel) && !isTextLeaf(sel)) it.push(['-'], ['左右翻转', '', function () { flip(sel, 0); }], ['上下翻转', '', function () { flip(sel, 1); }]);
-    if (one && sel.hasAttribute('data-group')) it.push(['-'], ['取消组合', 'Ctrl+Shift+G', function () { ungroup(sel); }]);
-    if (many) it.push(['-'], ['组合', 'Ctrl+G', function () { group(); }], ['横向等距', '', function () { distribute('h'); }], ['纵向等距', '', function () { distribute('v'); }]);
-    if (pg) it.push(['-'], ['在后面新建一页', 'Ctrl+M', function () { newPage(sel); }], ['复制一份这一页', 'Ctrl+D', function () { duplicate(sel); }]);
-    if (one || many || pg) it.push(['-'], ['删除', 'Delete', function () { if (many) { run(picked().map(function (x) { return { t: 'remove', id: idOf(x) }; }), '删除'); select(null); } else removeEl(sel); }]);
-    if (one) it.push(['选中外面那一层', 'Esc', function () { var c = chainOf(sel), i = c.arr.indexOf(sel); select(i > 0 ? c.arr[i - 1] : (c.page && c.page !== sel ? c.page : null)); }], ['改源码', '', function () { editSource(sel); }]);
+    if (one || many) it.push([T('剪切'), 'Ctrl+X', function () { copySel(true); }], [T('复制'), 'Ctrl+C', function () { copySel(false); }]);
+    if (pg) it.push([T('复制这一页'), 'Ctrl+C', function () { copySel(false); }]);
+    if (clipObj) it.push([T('粘贴'), 'Ctrl+V', function () { pasteObjects(); }]);
+    if (one) it.push([T('复制一份'), 'Ctrl+D', function () { duplicate(sel); }], ['-'], [T('放到最上面'), '', function () { toEdge(sel, true); }], [T('上移一层'), 'Ctrl+Shift+]', function () { shiftEl(sel, 1); }], [T('下移一层'), 'Ctrl+Shift+[', function () { shiftEl(sel, -1); }], [T('放到最下面'), '', function () { toEdge(sel, false); }]);
+    if (one && freeAt(sel) && !isTextLeaf(sel)) it.push(['-'], [T('左右翻转'), '', function () { flip(sel, 0); }], [T('上下翻转'), '', function () { flip(sel, 1); }]);
+    if (one && sel.hasAttribute('data-group')) it.push(['-'], [T('取消组合'), 'Ctrl+Shift+G', function () { ungroup(sel); }]);
+    if (many) it.push(['-'], [T('组合'), 'Ctrl+G', function () { group(); }], [T('横向等距'), '', function () { distribute('h'); }], [T('纵向等距'), '', function () { distribute('v'); }]);
+    if (pg) it.push(['-'], [T('在后面新建一页'), 'Ctrl+M', function () { newPage(sel); }], [T('复制一份这一页'), 'Ctrl+D', function () { duplicate(sel); }]);
+    if (one || many || pg) it.push(['-'], [T('删除'), 'Delete', function () { if (many) { run(picked().map(function (x) { return { t: 'remove', id: idOf(x) }; }), '删除'); select(null); } else removeEl(sel); }]);
+    if (one) it.push([T('选中外面那一层'), 'Esc', function () { var c = chainOf(sel), i = c.arr.indexOf(sel); select(i > 0 ? c.arr[i - 1] : (c.page && c.page !== sel ? c.page : null)); }], [T('改源码'), '', function () { editSource(sel); }]);
     return it;
   }
   W.addEventListener('contextmenu', function (e) { // 右键：选中点到的东西，弹出常用操作
@@ -455,9 +632,9 @@
     var c = m.cloneNode(true); [c].concat([].slice.call(c.querySelectorAll('[data-oe]'))).forEach(function (x) { x.removeAttribute('data-oe'); });
     [].slice.call(c.querySelectorAll('script[data-oe-lib],script[data-oe-editor]')).forEach(function (x) { x.textContent = ''; });
     var svg = isSvgPart(e), id = idOf(e);
-    ui.dialog('改源码 &lt;' + e.tagName.toLowerCase() + '&gt;', '这是这样东西的网页源码，标签、样式、内容都能改；改完点「好」，改错了 Ctrl+Z 退回。', c.outerHTML, function (v) {
+    ui.dialog(T('改源码') + ' &lt;' + e.tagName.toLowerCase() + '&gt;', T('这是这样东西的网页源码，标签、样式、内容都能改；改完点「好」，改错了 Ctrl+Z 退回。'), c.outerHTML, function (v) {
       var n; try { n = parseIn(M, v.trim(), svg); } catch (x) { n = null; }
-      if (!n) return toast('源码不完整，没有改');
+      if (!n) return toast(T('源码不完整，没有改'));
       freshIds(n); var mm = byId(M, id); if (!mm) return;
       run([{ t: 'insert', html: n.outerHTML, svg: svg, pid: idOf(mm.parentNode), nid: id }, { t: 'remove', id: id }], '改源码');
       select(liveOf(idOf(n)));
@@ -520,15 +697,15 @@
     var hint = caretEl() || (edit ? edit.root : null); commitEdit(); // 先把正在改的字收好（新打出来的段落这时才有编号）
     var h = insertHost(hint && D.contains(hint) ? hint : null), abs = h.kind === 'page', off = (insN++ % 5), P = function (l, t, extra) { return abs ? 'position:absolute;left:' + (l + off * 2) + '%;top:' + (t + off * 3) + '%;' + (extra || '') : (extra || ''); }, html;
     var cell = 'border:1px solid #cbd5e1;padding:6px 10px', tdS = h.kind === 'doc' ? '' : ' style="' + cell + '"';
-    if (kind === 'text') html = '<p style="' + P(36, 44, 'margin:0;') + '">点两下改字</p>';
-    else if (kind === 'title') html = h.kind === 'doc' ? '<h2>小标题</h2>' : '<h3 style="' + P(34, 40, 'margin:0;') + '">小标题</h3>';
+    if (kind === 'text') html = '<p style="' + P(36, 44, 'margin:0;') + '">' + esc(T('点两下改字')) + '</p>';
+    else if (kind === 'title') html = h.kind === 'doc' ? '<h2>' + esc(T('小标题')) + '</h2>' : '<h3 style="' + P(34, 40, 'margin:0;') + '">' + esc(T('小标题')) + '</h3>';
     else if (kind === 'rect') html = '<div style="' + P(38, 36, 'width:' + (abs ? '22%' : '260px') + ';height:' + (abs ? '26%' : '150px') + ';background:var(--accent,#3b82f6);border-radius:10px;') + '"></div>';
     else if (kind === 'circle') html = '<div style="' + P(42, 34, 'width:' + (abs ? '16%' : '160px') + ';aspect-ratio:1;background:var(--accent,#3b82f6);border-radius:50%;') + '"></div>';
     else if (kind === 'line') html = '<div style="' + P(30, 50, 'width:' + (abs ? '40%' : '100%') + ';height:3px;background:currentColor;') + '"></div>';
     else if (kind === 'hr') html = '<hr>';
     else if (kind === 'html') html = src;
     else if (kind === 'img') html = '<img alt="" src="' + src + '" style="' + P(30, 24, abs ? 'width:40%;' : 'max-width:100%;display:block;margin:12px auto;') + '">';
-    else if (kind === 'table') html = '<table style="' + P(24, 36, (abs ? 'width:52%;' : h.kind === 'doc' ? '' : 'width:100%;') + (h.kind === 'doc' ? '' : 'border-collapse:collapse;')) + '"><tbody>' + ['th', 'td', 'td'].map(function (t, i) { return '<tr>' + [1, 2, 3].map(function (j) { return '<' + t + tdS + '>' + (i ? '' : '第 ' + j + ' 列') + '</' + t + '>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    else if (kind === 'table') html = '<table style="' + P(24, 36, (abs ? 'width:52%;' : h.kind === 'doc' ? '' : 'width:100%;') + (h.kind === 'doc' ? '' : 'border-collapse:collapse;')) + '"><tbody>' + ['th', 'td', 'td'].map(function (t, i) { return '<tr>' + [1, 2, 3].map(function (j) { return '<' + t + tdS + '>' + (i ? '' : (isEn() ? 'Column ' + j : '第 ' + j + ' 列')) + '</' + t + '>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
     else return;
     var n = parseIn(M, html); if (!n.getAttribute('style')) n.removeAttribute('style'); freshIds(n);
     var mp = modelOf(h.el) || M.body, nid = null;
@@ -595,7 +772,7 @@
       }
       ops.push({ t: 'insert', html: c.outerHTML, svg: it.svg, pid: pid, nid: nid }); ids.push(idOf(c));
     });
-    if (!ops.length) return toast('先点一下要贴到的那一页');
+    if (!ops.length) return toast(T('先点一下要贴到的那一页'));
     run(ops, '粘贴'); selectMany(ids.map(liveOf).filter(Boolean));
   }
   D.addEventListener('copy', function (e) { onCopy(e, false); }, true);
@@ -1561,12 +1738,12 @@
     var n = caretEl(); while (n && n !== r && n.parentNode !== r) n = n.parentNode; return n && n !== r && tagged(n) ? n : null;
   }
   function wholeDoc(e) { return !!e && (e === D.body || (e.matches(DOC_SEL) && !e.matches(PAGE_SEL))); }
-  function removeEl(e) { if (wholeDoc(e)) return toast('这是整篇文档，不能整个删掉'); var p = e.parentNode; run([{ t: 'remove', id: idOf(e) }], '删除'); select(null); }
+  function removeEl(e) { if (wholeDoc(e)) return toast(T('这是整篇文档，不能整个删掉')); var p = e.parentNode; run([{ t: 'remove', id: idOf(e) }], '删除'); select(null); }
   function shiftEl(e, dir) { // 叠放顺序 / 页面顺序：和前一个或后一个换位置
     var m = modelOf(e); if (!m) return;
     var sib = dir > 0 ? m.nextElementSibling : m.previousElementSibling;
     while (sib && !sib.hasAttribute('data-oe')) sib = dir > 0 ? sib.nextElementSibling : sib.previousElementSibling;
-    if (!sib) return toast(dir > 0 ? '已经在最上面了' : '已经在最下面了');
+    if (!sib) return toast(T(dir > 0 ? '已经在最上面了' : '已经在最下面了'));
     var nid = dir > 0 ? nextTaggedId(sib) : idOf(sib), html = m.outerHTML, id = idOf(m);
     run([{ t: 'remove', id: id }, { t: 'insert', html: html, svg: isSvgPart(e), pid: idOf(m.parentNode), nid: nid }], dir > 0 ? '上移' : '下移');
     select(liveOf(id)); var l = liveOf(id); if (l && l.matches(PAGE_SEL)) l.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -1574,13 +1751,13 @@
   function newPage(after, tpl) {
     var m = modelOf(after); if (!m) return;
     var lay = SL ? SL.layouts() : [];
-    if (tpl === undefined && lay.length) { var ar = rectOf(after); return ui.ctx(Math.max(20, Math.min(innerWidth - 220, ar.left + ar.width / 2 - 100)), Math.max(20, Math.min(innerHeight - 60 - 30 * lay.length, innerHeight / 2 - 15 * lay.length)), lay.map(function (x) { return [x.name, '', function () { newPage(after, x.html); }]; }).concat([['-'], ['空白页', '', function () { newPage(after, null); }]])); }
+    if (tpl === undefined && lay.length) { var ar = rectOf(after); return ui.ctx(Math.max(20, Math.min(innerWidth - 220, ar.left + ar.width / 2 - 100)), Math.max(20, Math.min(innerHeight - 60 - 30 * lay.length, innerHeight / 2 - 15 * lay.length)), lay.map(function (x) { return [x.name, '', function () { newPage(after, x.html); }]; }).concat([['-'], [T('空白页'), '', function () { newPage(after, null); }]])); }
     if (tpl) { var tn = parseIn(M, tpl); freshIds(tn); run([{ t: 'insert', html: tn.outerHTML, pid: idOf(m.parentNode), nid: nextTaggedId(m) }], '新建页'); var tl = liveOf(idOf(tn)); if (tl) { tl.scrollIntoView({ block: 'center', behavior: 'smooth' }); select(tl); } return; }
     var c = m.cloneNode(false); freshIds(c); c.removeAttribute('id');
     var cls = (c.getAttribute('class') || '').split(/\s+/).filter(function (x) { return x && !/^(cover|end|title)$/.test(x); });
     if (cls.length) c.setAttribute('class', cls.join(' '));
     var hd = M.createElement('h2'), p = M.createElement('p');
-    hd.textContent = '新的一页'; p.textContent = '点这里输入内容'; c.appendChild(hd); c.appendChild(p); freshIds(hd); freshIds(p);
+    hd.textContent = T('新的一页'); p.textContent = T('点这里输入内容'); c.appendChild(hd); c.appendChild(p); freshIds(hd); freshIds(p);
     run([{ t: 'insert', html: c.outerHTML, pid: idOf(m.parentNode), nid: nextTaggedId(m) }], '新建页');
     var l = liveOf(idOf(c)); if (l) { l.scrollIntoView({ block: 'center', behavior: 'smooth' }); select(l); }
   }
@@ -1673,7 +1850,7 @@
     if (mod && k === 'd') { e.preventDefault(); return duplicate(sel); }
     var hasTxt = !sel.matches(PAGE_SEL) && !!sel.textContent.trim();
     if (e.altKey && !mod && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !sel.matches(PAGE_SEL) && pageOf(sel)) { e.preventDefault(); var mr = modelOf(sel); if (!mr) return; var ang = ((Math.round((parseFloat(mr.style.rotate) || 0) / 15) * 15 + (e.key === 'ArrowRight' ? 15 : -15)) % 360 + 540) % 360 - 180; return run([{ t: 'attr', id: idOf(sel), name: 'style', val: styleWith(mr, { rotate: ang ? ang + 'deg' : null }) }], '旋转'), ui.draw(); }
-    if (mod && e.shiftKey && k === 'c' && !sel.matches(PAGE_SEL)) { e.preventDefault(); var c0 = cs(sel); fmtClip = { 'font-size': c0.fontSize, 'font-weight': c0.fontWeight, 'font-style': c0.fontStyle, color: c0.color, 'text-align': c0.textAlign, 'text-decoration': c0.textDecorationLine === 'none' ? null : c0.textDecorationLine, background: /rgba\(0, 0, 0, 0\)|transparent/.test(c0.backgroundColor) && c0.backgroundImage === 'none' ? null : (c0.backgroundImage !== 'none' ? c0.backgroundImage : c0.backgroundColor), 'border-radius': c0.borderRadius === '0px' ? null : c0.borderRadius }; return toast('已复制这样东西的格式，选中别的按 Ctrl+Shift+V 套上去'); }
+    if (mod && e.shiftKey && k === 'c' && !sel.matches(PAGE_SEL)) { e.preventDefault(); var c0 = cs(sel); fmtClip = { 'font-size': c0.fontSize, 'font-weight': c0.fontWeight, 'font-style': c0.fontStyle, color: c0.color, 'text-align': c0.textAlign, 'text-decoration': c0.textDecorationLine === 'none' ? null : c0.textDecorationLine, background: /rgba\(0, 0, 0, 0\)|transparent/.test(c0.backgroundColor) && c0.backgroundImage === 'none' ? null : (c0.backgroundImage !== 'none' ? c0.backgroundImage : c0.backgroundColor), 'border-radius': c0.borderRadius === '0px' ? null : c0.borderRadius }; return toast(T('已复制这样东西的格式，选中别的按 Ctrl+Shift+V 套上去')); }
     if (mod && e.shiftKey && k === 'v' && fmtClip) { e.preventDefault(); var fo = []; picked().forEach(function (x) { var mm = modelOf(x); if (mm && !x.matches(PAGE_SEL) && !isSvgPart(x)) fo.push({ t: 'attr', id: idOf(x), name: 'style', val: styleWith(mm, fmtClip) }); }); if (fo.length) run(fo, '套格式'); return ui.draw(); }
     if (mod && e.shiftKey && (e.code === 'Period' || e.code === 'Comma') && hasTxt) { e.preventDefault(); return fmtSel(e.code === 'Period' ? 'size+' : 'size-'); }
     if (mod && !e.shiftKey && !e.altKey && hasTxt && /^[elrbiu]$/.test(k) && freeAt(sel)) { e.preventDefault(); return fmtSel({ e: 'center', l: 'left', r: 'right', b: 'bold', i: 'italic', u: 'underline' }[k]); }
@@ -1731,10 +1908,10 @@
   // 里面单独放着一份数据（<script type="application/json">）的东西：可以直接改那份数据，网页自己的程序会重画
   function dataOf(e) { for (var x = e; x && x.nodeType === 1 && x !== D.body; x = x.parentElement) { var s = x.querySelector(':scope > script[type="application/json"]'); if (s && tagged(s)) return s; } return null; }
   function dataDialog(e) {
-    var s = dataOf(e); if (!s) return toast('这里没有单独放数据');
+    var s = dataOf(e); if (!s) return toast(T('这里没有单独放数据'));
     var txt = s.textContent.trim(); try { txt = JSON.stringify(JSON.parse(txt), null, 1); } catch (x) {}
-    ui.dialog('改数据', '改完点「好」，图会按新的数重画', txt, function (v) {
-      try { JSON.parse(v); } catch (x) { return toast('格式不对，没有改'); }
+    ui.dialog(T('改数据'), T('改完点「好」，图会按新的数重画'), txt, function (v) {
+      try { JSON.parse(v); } catch (x) { return toast(T('格式不对，没有改')); }
       run([{ t: 'text', id: idOf(s), val: '\n' + v + '\n' }], '改数据');
     });
   }
@@ -1805,8 +1982,8 @@
   var pv = null, pvT0 = 0, pvTick = 0;
   function pvOpen() {
     if (pv && !pv.closed) { pv.focus(); return pvDraw(); }
-    pv = W.open('', 'oe-presenter', 'width=1180,height=720'); if (!pv) return toast('浏览器拦住了新窗口：请允许这个网页弹出窗口');
-    var d = pv.document; d.open(); d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>演讲者视图</title></head><body></body></html>'); d.close();
+    pv = W.open('', 'oe-presenter', 'width=1180,height=720'); if (!pv) return toast(T('浏览器拦住了新窗口：请允许这个网页弹出窗口'));
+    var d = pv.document; d.open(); d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(T('演讲者视图')) + '</title></head><body></body></html>'); d.close();
     [].forEach.call(D.querySelectorAll('style,link[rel=stylesheet]'), function (n) { d.head.appendChild(d.importNode(n, true)); });
     var st = d.createElement('style'); st.textContent = 'html,body{margin:0!important;padding:0!important;height:100%;overflow:hidden!important;background:#16181d!important;color:#e8eaed!important;visibility:visible!important;font:15px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif!important}' +
       '#pv{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px 18px;height:100%;box-sizing:border-box;padding:14px 18px}' +
@@ -1817,14 +1994,25 @@
       '#pv .notes{flex:1;min-height:0;overflow:auto;white-space:pre-wrap;font-size:21px;line-height:1.7;color:#f1f3f4;padding-right:6px}#pv .notes.none{color:#6b7078;font-size:15px}' +
       '.oe-wait{opacity:0!important}.oe-film,oe-ui{display:none!important}';
     d.head.appendChild(st);
-    d.body.innerHTML = '<div id="pv"><div class="bar"><b id="pvt">00:00</b><span id="pvc"></span><span id="pvn"></span><i></i><button data-k="reset">计时归零</button><button data-k="prev">‹ 上一步</button><button data-k="next">下一步 ›</button></div>' +
-      '<div class="col"><h6>现在大屏上</h6><div class="shot" id="pvcur"></div></div><div class="col"><h6 id="pvnl">下一步</h6><div class="shot" id="pvnext"></div><h6>备注</h6><div class="notes" id="pvnotes"></div></div></div>';
+    d.body.innerHTML = '<div id="pv"><div class="bar"><b id="pvt">00:00</b><span id="pvc"></span><span id="pvn"></span><i></i><button data-k="reset">' + esc(T('计时归零')) + '</button><button data-k="prev">' + esc(T('‹ 上一步')) + '</button><button data-k="next">' + esc(T('下一步 ›')) + '</button></div>' +
+      '<div class="col"><h6 id="pvcl">' + esc(T('现在大屏上')) + '</h6><div class="shot" id="pvcur"></div></div><div class="col"><h6 id="pvnl">' + esc(T('下一步')) + '</h6><div class="shot" id="pvnext"></div><h6 id="pvnth">' + esc(T('备注')) + '</h6><div class="notes" id="pvnotes"></div></div></div>';
     d.addEventListener('keydown', function (e) { if (presenting) presentKey(e); else if (e.key === 'Escape') pv.close(); });
     d.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button') : null; if (!b) return; var k = b.getAttribute('data-k'); if (k === 'reset') { pvT0 = Date.now(); pvClock(); } else if (presenting) { if (k === 'next') nextBeat(); else prevBeat(); } });
     pv.addEventListener('resize', function () { pvDraw(); });
     if (!pvT0) pvT0 = Date.now(); clearInterval(pvTick); pvTick = setInterval(pvClock, 500); pvClock(); pvDraw();
   }
-  function pvClock() { if (!pv || pv.closed) { clearInterval(pvTick); pv = null; return; } var d = pv.document, t = Math.floor((Date.now() - pvT0) / 1000), now = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; }, e1 = d.getElementById('pvt'), e2 = d.getElementById('pvc'); if (e1) e1.textContent = (t >= 3600 ? Math.floor(t / 3600) + ':' : '') + z(Math.floor(t / 60) % 60) + ':' + z(t % 60); if (e2) e2.textContent = '现在 ' + z(now.getHours()) + ':' + z(now.getMinutes()); }
+  function pvRelabel() {
+    if (!pv || pv.closed) return; var d = pv.document;
+    d.title = T('演讲者视图');
+    var q = function (s) { return d.querySelector(s); };
+    if (q('[data-k=reset]')) q('[data-k=reset]').textContent = T('计时归零');
+    if (q('[data-k=prev]')) q('[data-k=prev]').textContent = T('‹ 上一步');
+    if (q('[data-k=next]')) q('[data-k=next]').textContent = T('下一步 ›');
+    if (q('#pvcl')) q('#pvcl').textContent = T('现在大屏上');
+    if (q('#pvnth')) q('#pvnth').textContent = T('备注');
+    pvClock(); pvDraw();
+  }
+  function pvClock() { if (!pv || pv.closed) { clearInterval(pvTick); pv = null; return; } var d = pv.document, t = Math.floor((Date.now() - pvT0) / 1000), now = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; }, e1 = d.getElementById('pvt'), e2 = d.getElementById('pvc'); if (e1) e1.textContent = (t >= 3600 ? Math.floor(t / 3600) + ':' : '') + z(Math.floor(t / 60) % 60) + ':' + z(t % 60); if (e2) e2.textContent = T('现在 ') + z(now.getHours()) + ':' + z(now.getMinutes()); }
   function shotClone(page, pfx) { // 缩略图用的复制品：去掉脚本和编辑记号；图形内部的编号保留（加前缀避免重名），渐变、发光才画得出来
     var c = page.cloneNode(true), map = {};
     [c].concat([].slice.call(c.querySelectorAll('*'))).forEach(function (x) {
@@ -1837,7 +2025,7 @@
   }
   function pvShot(box, page, st) {
     var d = pv.document; box.innerHTML = ''; box.className = 'shot'; box.style.height = '';
-    if (!page) { box.className = 'shot end'; box.textContent = '放完了'; return; }
+    if (!page) { box.className = 'shot end'; box.textContent = T('放完了'); return; }
     var w = page.offsetWidth || 1280, h = page.offsetHeight || 720, k = box.clientWidth / w, c = shotClone(page, null); // 演讲者窗口是另一个网页：编号原样留着，按编号写的样式也照样生效
     [].slice.call(c.querySelectorAll('[data-at]')).concat(c.hasAttribute('data-at') ? [c] : []).forEach(function (x) { x.classList.toggle('oe-wait', (+x.getAttribute('data-at') || 0) > st); });
     c.classList.remove('oe-cur'); c.setAttribute('data-step', st);
@@ -1849,9 +2037,9 @@
     if (!pv || pv.closed) return; var d = pv.document, ps = pages(), p = presenting ? ps[cur] : curPage(), i = ps.indexOf(p), st = presenting ? step : 0; if (!p || !d.getElementById('pvcur')) return;
     var more = presenting && st < stepsOf(p);
     pvShot(d.getElementById('pvcur'), p, st); pvShot(d.getElementById('pvnext'), more ? p : ps[i + 1], more ? st + 1 : 0);
-    d.getElementById('pvnl').textContent = more ? '下一步（还是这一页）' : ps[i + 1] ? '下一页' : '后面没有了';
-    d.getElementById('pvn').textContent = '第 ' + (i + 1) + ' / ' + ps.length + ' 页' + (stepsOf(p) ? ' · 第 ' + st + ' / ' + stepsOf(p) + ' 步' : '');
-    var nt = notesText(p), ne = d.getElementById('pvnotes'); ne.textContent = nt || '这一页没有写备注'; ne.className = 'notes' + (nt ? '' : ' none'); ne.scrollTop = 0;
+    d.getElementById('pvnl').textContent = T(more ? '下一步（还是这一页）' : ps[i + 1] ? '下一页' : '后面没有了');
+    d.getElementById('pvn').textContent = isEn() ? ('Slide ' + (i + 1) + ' / ' + ps.length + (stepsOf(p) ? ' · Step ' + st + ' / ' + stepsOf(p) : '')) : ('第 ' + (i + 1) + ' / ' + ps.length + ' 页' + (stepsOf(p) ? ' · 第 ' + st + ' / ' + stepsOf(p) + ' 步' : ''));
+    var nt = notesText(p), ne = d.getElementById('pvnotes'); ne.textContent = nt || T('这一页没有写备注'); ne.className = 'notes' + (nt ? '' : ' none'); ne.scrollTop = 0;
   }
   var pnum = '';
   function presentKey(e) {
@@ -1871,7 +2059,7 @@
     else if (e.key === 'Escape') { if (/oe-(black|white)/.test(D.documentElement.className)) D.documentElement.classList.remove('oe-black', 'oe-white'); else if (demo) stopDemo(); else stopPresent(); e.preventDefault(); }
     else if (e.key === 's' || e.key === 'S') ui.pnote(true);
     else if (e.key === 'c' || e.key === 'C') pvOpen();
-    else if (e.key === 'v' || e.key === 'V') { var off = D.documentElement.classList.toggle('oe-still'); toast(off ? '动效已关（再按 V 打开）' : '动效已打开'); }
+    else if (e.key === 'v' || e.key === 'V') { var off = D.documentElement.classList.toggle('oe-still'); toast(T(off ? '动效已关（再按 V 打开）' : '动效已打开')); }
     else if (e.key === 'r' || e.key === 'R') { var p = pages()[cur]; if (p) playDemo(p); }
   }
 
@@ -2035,7 +2223,7 @@
       it.appendChild(el(D, 'span', { class: 'oe-thn' }, String(i + 1))); bx.appendChild(c); it.appendChild(bx); film.appendChild(it);
       [].slice.call(c.querySelectorAll('svg')).forEach(function (v) { try { v.pauseAnimations(); } catch (e) {} }); // 缩略图里的动画都停住
     });
-    film.appendChild(el(D, 'button', { class: 'oe-fadd', title: '在选中的那页后面加一页' }, '＋ 新建页'));
+    film.appendChild(el(D, 'button', { class: 'oe-fadd', title: T('在选中的那页后面加一页') }, T('＋ 新建页')));
     film.scrollTop = top; filmMark();
   }
   function curPage() { var ps = pages(); if (sel) { var sp = sel.matches(PAGE_SEL) ? sel : pageOf(sel); if (sp && ps.indexOf(sp) >= 0) return sp; } var best = null, bd = 1e9, m = innerHeight / 2; ps.forEach(function (p) { var r = rectOf(p), d = Math.abs((r.top + r.bottom) / 2 - m); if (d < bd) { bd = d; best = p; } }); return best; }
@@ -2146,20 +2334,15 @@
       '<div class="box uni" hidden></div><div class="box hov" hidden></div><div class="box edit" hidden></div><div class="box sel" hidden></div>' +
       '<div class="guide gx" hidden></div><div class="guide gy" hidden></div><div class="drop" hidden></div><div class="grip" hidden title="按住上下拖，换位置">⋮⋮</div>' +
       '<div class="marq" hidden></div><div class="bar"></div>' +
-      '<div class="dock"><span class="st">已保存</span><button data-a="undo" title="撤销 Ctrl+Z">↶</button><button data-a="redo" title="重做 Ctrl+Shift+Z">↷</button>' +
-      '<span class="wc" hidden></span><button data-a="notes" hidden title="这一页的备注">备注</button><button data-a="toc" hidden title="目录">目录</button><button data-a="film" hidden title="显示 / 收起左边的缩略图">缩略图</button><button data-a="ins" title="插入文本框、形状、图片、表格">＋ 插入</button><button data-a="hist" title="每次保存的时间、改了哪几行">历史</button><button data-a="theme">主题</button><button data-a="present" hidden>▶ 放映</button><button data-a="help">?</button><button data-a="save">保存</button></div>' +
-      '<div class="panel theme"></div><div class="panel hist"></div><div class="panel helpp"><div class="help">' +
-      '<b>点一下</b> 选中，按住就能拖；<b>再点一下</b> 选中里面那一层，字就开始改。<br>' +
-      '<b>双击</b> 直接改字；改字时认 Markdown：行首「# 」到「###### 」标题、「- 」「1. 」列表、「&gt; 」引用、「[] 」待办，「---」回车是分割线，「```」回车是代码块；**粗体**、*斜体*、`代码`、~~删除线~~、[字](网址)；整段 Markdown 也能直接粘贴。<br>' +
-      '右下角<b>「＋ 插入」</b>加文本框、形状、图片、表格；图片也能直接粘贴或拖进来。选中后工具条上能调字号、粗细、颜色、对齐。<b>Ctrl+C / V</b> 复制粘贴选中的东西（先点别的页再粘贴，就贴到那一页）。<br><b>拖角</b> 改大小（按住 Shift 不保持比例），拖动时自动对齐，按住 Alt 不对齐。<br>' +
-      '<b>按住 Shift 点</b> 或在空白处<b>拉框</b>，一次选一批，一起拖、一起对齐；<b>Ctrl+A</b> 选这一页全部。<br><b>右键</b>有常用操作。选中文字框直接打字就接着写；按住 <b>Shift</b> 拖只走横竖，按住 <b>Ctrl</b> 拖是拖出一份。<b>Ctrl+M</b> 新建页，<b>PageUp / PageDown</b> 翻页。<br><b>Ctrl+G</b> 组合，<b>Ctrl+Shift+G</b> 取消组合；选中后上方的小圆点拖着转。<b>Ctrl+F</b> 查找和替换。<br><b>Delete</b> 删除，<b>Ctrl+D</b> 复制，<b>Ctrl+[ / ]</b> 往下 / 往上一层，方向键微调。<br>' +
-      '<b>Ctrl+S</b> 保存，<b>F5</b> 放映。</div></div>' +
-      '<div class="pnav" hidden><button data-n="prev" title="上一步 ←">‹</button><span></span><button data-n="next" title="下一步 → / 空格">›</button><button data-n="pv" title="另开一个窗口：这一页、下一步、备注、计时（C）">演讲者视图</button><button data-n="note" title="显示 / 收起这一页的备注 S">备注</button><button data-n="demo" title="再演示一遍 R" hidden>↻ 演示</button><button data-n="exit" title="退出放映 Esc">✕</button></div>' +
+      '<div class="dock"><span class="st"></span><button data-a="undo">↶</button><button data-a="redo">↷</button>' +
+      '<span class="wc" hidden></span><button data-a="notes" hidden></button><button data-a="toc" hidden></button><button data-a="film" hidden></button><button data-a="ins"></button><button data-a="hist"></button><button data-a="theme"></button><button data-a="present" hidden></button><button data-a="lang"></button><button data-a="help">?</button><button data-a="save"></button></div>' +
+      '<div class="panel theme"></div><div class="panel hist"></div><div class="panel helpp"><div class="help"></div></div>' +
+      '<div class="pnav" hidden><button data-n="prev">‹</button><span></span><button data-n="next">›</button><button data-n="pv"></button><button data-n="note"></button><button data-n="demo" hidden></button><button data-n="exit">✕</button></div>' +
       '<div class="hand" hidden><i></i><svg viewBox="0 0 26 26"><path d="M4 2 L4 21 L9.5 16.5 L13 24 L16 22.6 L12.6 15.2 L19.5 14.8 Z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
-      '<div class="ang" hidden></div><div class="find" hidden><input class="fq" placeholder="查找"><span></span><button data-f="prev" title="上一个 Shift+Enter">↑</button><button data-f="next" title="下一个 Enter">↓</button><input class="fr" placeholder="替换成"><button data-f="one">替换</button><button data-f="all">全部替换</button><button data-f="x" title="关闭 Esc">✕</button></div>' +
-      '<div class="notes" hidden><h5></h5><textarea placeholder="这一页讲的时候要说的话（只有自己看得到，放映时按 S 显示）"></textarea></div><div class="pnote" hidden></div>' +
+      '<div class="ang" hidden></div><div class="find" hidden><input class="fq"><span></span><button data-f="prev">↑</button><button data-f="next">↓</button><input class="fr"><button data-f="one"></button><button data-f="all"></button><button data-f="x">✕</button></div>' +
+      '<div class="notes" hidden><h5></h5><textarea></textarea></div><div class="pnote" hidden></div>' +
       '<div class="ctx" hidden></div><div class="toc" hidden></div><div class="pal" hidden></div><input type="file" class="imgfile" accept="image/*" multiple hidden>' +
-      '<div class="panel ins"><button data-k="text">文本框</button><button data-k="title">小标题</button><button data-k="img">图片…</button><button data-k="table">表格</button><button data-k="rect" data-only="page flow">矩形</button><button data-k="circle" data-only="page flow">圆</button><button data-k="line" data-only="page flow">线</button><button data-k="hr" data-only="doc flow">分割线</button></div>' +
+      '<div class="panel ins"><button data-k="text"></button><button data-k="title"></button><button data-k="img"></button><button data-k="table"></button><button data-k="rect" data-only="page flow"></button><button data-k="circle" data-only="page flow"></button><button data-k="line" data-only="page flow"></button><button data-k="hr" data-only="doc flow"></button></div>' +
       '<div class="toast"></div>';
     var $ = function (s) { return root.querySelector(s); };
     var hov = $('.hov'), selB = $('.sel'), editB = $('.edit'), bar = $('.bar'), gx = $('.gx'), gy = $('.gy'), dropL = $('.drop'), snapB = el(D, 'div', { class: 'snaps' }); root.appendChild(snapB);
@@ -2227,29 +2410,29 @@
     function btns(list) { pal.hidden = true; bar.innerHTML = list.map(function (b) { return b[0] === '|' ? '<i></i>' : '<button data-b="' + b[0] + '" title="' + (b[2] || '') + '">' + b[1] + '</button>'; }).join(''); bar.style.display = 'flex'; }
     function barFor() {
       if (TB && TB.rng()) { bar.style.display = 'none'; return; }
-      var TXT = [['t:b', '<b>B</b>', '粗体 Ctrl+B'], ['t:i', '<i>I</i>', '斜体 Ctrl+I'], ['t:u', '<u>U</u>', '下划线 Ctrl+U'], ['t:s', '<s>S</s>', '删除线'], ['pal:tfg', '<span class="cA">A</span>', '字的颜色'], ['pal:thl', '<span class="cH">A</span>', '高亮'], ['t:link', '链接', '加链接 / 改链接'], ['t:clear', '清格式', '去掉这几个字的格式']];
+      var TXT = [['t:b', '<b>B</b>', T('粗体 Ctrl+B')], ['t:i', '<i>I</i>', T('斜体 Ctrl+I')], ['t:u', '<u>U</u>', T('下划线 Ctrl+U')], ['t:s', '<s>S</s>', T('删除线')], ['pal:tfg', '<span class="cA">A</span>', T('字的颜色')], ['pal:thl', '<span class="cH">A</span>', T('高亮')], ['t:link', T('链接'), T('加链接 / 改链接')], ['t:clear', T('清格式'), T('去掉这几个字的格式')]];
       if (edit && /^(TD|TH)$/.test(edit.root.tagName)) { var s0 = getSelection(); if (!s0.rangeCount || s0.isCollapsed || !edit.root.contains(s0.anchorNode)) { bar.style.display = 'none'; return; } if (bar.style.display === 'none' || !bar.querySelector('[data-b="t:b"]')) btns(TXT); placeBar(s0.getRangeAt(0).getBoundingClientRect()); return; } // 格子里：选中了字才出文字工具条
       if (edit && !freeAt(edit.root)) { // 文档里（像 Notion）：选中了字才出工具条，光打字时不挡着；换段落样式打「/」
         var sd = getSelection(), on = sd.rangeCount && !sd.isCollapsed && edit.root.contains(sd.anchorNode) && String(sd).trim() && !(SL && SL.open());
         if (!on) { bar.style.display = 'none'; pal.hidden = true; return; }
         if (bar.style.display !== 'none' && bar.querySelector('[data-b="t:h1"]')) return placeBar(sd.getRangeAt(0).getBoundingClientRect());
       }
-      if (edit) { var blocks = !!edit.root.querySelector('p,h1,h2,h3,h4,ul,ol,blockquote,div'); btns((blocks ? [['t:p', '正文', '变回普通的一段'], ['t:h1', 'H1', '大标题'], ['t:h2', 'H2', '标题'], ['t:h3', 'H3', '小标题'], ['|']] : []).concat(TXT, [['|'], ['t:ul', '• 列表'], ['t:ol', '1. 列表'], ['|'], ['done', '完成', 'Esc']])); placeBar(!freeAt(edit.root) ? getSelection().getRangeAt(0).getBoundingClientRect() : blocks ? caretRect() || rectOf(edit.root) : rectOf(edit.root)); return; }
+      if (edit) { var blocks = !!edit.root.querySelector('p,h1,h2,h3,h4,ul,ol,blockquote,div'); btns((blocks ? [['t:p', T('正文'), T('变回普通的一段')], ['t:h1', 'H1', T('大标题')], ['t:h2', 'H2', T('标题')], ['t:h3', 'H3', T('小标题')], ['|']] : []).concat(TXT, [['|'], ['t:ul', T('• 列表')], ['t:ol', T('1. 列表')], ['|'], ['done', T('完成'), 'Esc']])); placeBar(!freeAt(edit.root) ? getSelection().getRangeAt(0).getBoundingClientRect() : blocks ? caretRect() || rectOf(edit.root) : rectOf(edit.root)); return; }
       if (!sel) { bar.style.display = 'none'; return; }
-      if (multi.length > 1) { btns([['al', '左对齐'], ['ac', '左右居中'], ['ar', '右对齐'], ['at', '顶对齐'], ['am', '上下居中'], ['ab', '底对齐'], ['dh', '横向等距'], ['dv', '纵向等距'], ['|'], ['grp', '组合', 'Ctrl+G'], ['pc:h', '⇔', '整体放到这一页左右正中'], ['pc:v', '⇕', '整体放到这一页上下正中'], ['|'], ['mdup', '复制', 'Ctrl+D'], ['mdel', '删除', 'Delete']]); return placeBar(unionRect(picked())); }
-      if (sel.matches(PAGE_SEL)) btns([['dup', '复制此页'], ['new', '新建页'], ['up', '上移', ''], ['down', '下移'], ['src', '&lt;/&gt;', '改这一页的网页源码'], ['del', '删除此页']].concat(D.documentElement.hasAttribute('data-oe-noshow') ? [] : [['show', '▶ 从这页放映']]));
+      if (multi.length > 1) { btns([['al', T('左对齐')], ['ac', T('左右居中')], ['ar', T('右对齐')], ['at', T('顶对齐')], ['am', T('上下居中')], ['ab', T('底对齐')], ['dh', T('横向等距')], ['dv', T('纵向等距')], ['|'], ['grp', T('组合'), 'Ctrl+G'], ['pc:h', '⇔', T('整体放到这一页左右正中')], ['pc:v', '⇕', T('整体放到这一页上下正中')], ['|'], ['mdup', T('复制'), 'Ctrl+D'], ['mdel', T('删除'), 'Delete']]); return placeBar(unionRect(picked())); }
+      if (sel.matches(PAGE_SEL)) btns([['dup', T('复制此页')], ['new', T('新建页')], ['up', T('上移'), ''], ['down', T('下移')], ['src', '&lt;/&gt;', T('改这一页的网页源码')], ['del', T('删除此页')]].concat(D.documentElement.hasAttribute('data-oe-noshow') ? [] : [['show', T('▶ 从这页放映')]]));
       else {
         var b = [];
-        if (isTextLeaf(sel) || (sel.tagName === 'text' && sel.namespaceURI === SVGNS)) b.push(['edit', '改字', 'Enter / 双击']);
+        if (isTextLeaf(sel) || (sel.tagName === 'text' && sel.namespaceURI === SVGNS)) b.push(['edit', T('改字'), T('Enter / 双击')]);
         var hasText = !!sel.textContent.trim() && !/^(IMG|svg|VIDEO|CANVAS|HR)$/.test(sel.tagName);
-        if (hasText) b.push(['f:size-', 'A<small>－</small>', '字小一点'], ['f:size+', 'A<small>＋</small>', '字大一点'], ['f:bold', '<b>B</b>', '加粗'], ['pal:fg', '<span class="cA">A</span>', '字的颜色']);
-        if (!/^(IMG|VIDEO|CANVAS)$/.test(sel.tagName)) b.push(['pal:bg', '<span class="cB"></span>', isSvgPart(sel) ? '填充色' : '底色']);
-        if (hasText && !isSvgPart(sel)) b.push(['f:left', '<span class="al l"></span>', '靠左'], ['f:center', '<span class="al c"></span>', '居中'], ['f:right', '<span class="al r"></span>', '靠右']);
-        if (pageOf(sel) && !isSvgPart(sel)) b.push(['pc:h', '⇔', '放到这一页左右正中'], ['pc:v', '⇕', '放到这一页上下正中']);
+        if (hasText) b.push(['f:size-', 'A<small>－</small>', T('字小一点')], ['f:size+', 'A<small>＋</small>', T('字大一点')], ['f:bold', '<b>B</b>', T('加粗')], ['pal:fg', '<span class="cA">A</span>', T('字的颜色')]);
+        if (!/^(IMG|VIDEO|CANVAS)$/.test(sel.tagName)) b.push(['pal:bg', '<span class="cB"></span>', T(isSvgPart(sel) ? '填充色' : '底色')]);
+        if (hasText && !isSvgPart(sel)) b.push(['f:left', '<span class="al l"></span>', T('靠左')], ['f:center', '<span class="al c"></span>', T('居中')], ['f:right', '<span class="al r"></span>', T('靠右')]);
+        if (pageOf(sel) && !isSvgPart(sel)) b.push(['pc:h', '⇔', T('放到这一页左右正中')], ['pc:v', '⇕', T('放到这一页上下正中')]);
         b.push(['|']);
-        if (dataOf(sel)) b.push(['chart', '改数据']);
-        if (sel.hasAttribute('data-group')) b.push(['ungrp', '取消组合', 'Ctrl+Shift+G']);
-        b.push(['dup', '复制', 'Ctrl+D'], ['del', '删除', 'Delete'], ['more', '⋯', '更多：层次、组合、改源码…（右键也行）']);
+        if (dataOf(sel)) b.push(['chart', T('改数据')]);
+        if (sel.hasAttribute('data-group')) b.push(['ungrp', T('取消组合'), 'Ctrl+Shift+G']);
+        b.push(['dup', T('复制'), 'Ctrl+D'], ['del', T('删除'), 'Delete'], ['more', '⋯', T('更多：层次、组合、改源码…（右键也行）')]);
         btns(b);
       }
       placeBar(rectOf(sel));
@@ -2294,7 +2477,7 @@
       palKind = kind; var acc = cs(D.documentElement).getPropertyValue('--accent').trim();
       var rows = kind === 'tbg' || kind === 'thl' ? [SW_LIGHT, SW_MID] : kind === 'bg' ? [SW_LIGHT, SW_MID, SW_INK] : [SW_INK];
       var sw = function (c) { return '<button style="background:' + c + '" data-c="' + c + '" title="' + c + '"></button>'; };
-      pal.innerHTML = rows.map(function (r) { return r.map(sw).join(''); }).join('') + (isColor(acc) ? sw(acc) : '') + '<button class="no" data-c="" title="去掉">✕</button><label title="别的颜色">＋<input type="color"></label>';
+      pal.innerHTML = rows.map(function (r) { return r.map(sw).join(''); }).join('') + (isColor(acc) ? sw(acc) : '') + '<button class="no" data-c="" title="' + esc(T('去掉')) + '">✕</button><label title="' + esc(T('别的颜色')) + '">＋<input type="color"></label>';
       pal.hidden = false; var r = btn.getBoundingClientRect(); pal.style.left = Math.max(6, Math.min(innerWidth - pal.offsetWidth - 6, r.left)) + 'px'; pal.style.top = (r.bottom + 6 + pal.offsetHeight > innerHeight ? r.top - pal.offsetHeight - 6 : r.bottom + 6) + 'px';
     }
     function usePal(c) { if (palKind === 'tbg') return TB.fill(c); if (palKind === 'tfg') fmtText('fg', c); else if (palKind === 'thl') fmtText('hl', c); else fmtSel(palKind, c || null); }
@@ -2314,34 +2497,36 @@
     // 「历史」：只有从网页办公室打开（地址里有 /f/）才有后台可问；每一份旧版是某次保存前留的，所以「这次改了什么」= 这一份和它下一份的差别
     var HB = location.pathname.split('/f/'), histOK = HB.length > 1, histPath = histOK ? decodeURIComponent(HB.slice(1).join('/f/')) : '';
     if (!histOK) dock.querySelector('[data-a="hist"]').hidden = true;
-    function histApi(u) { return fetch(HB[0] + '/' + u + (u.indexOf('?') < 0 ? '?' : '&') + 'path=' + encodeURIComponent(histPath)).then(function (r) { return r.json(); }); }
+    function histApi(u) { return fetch(HB[0] + '/' + u + (u.indexOf('?') < 0 ? '?' : '&') + 'path=' + encodeURIComponent(histPath), { headers: { 'X-OE-Lang': LANG } }).then(function (r) { return r.json(); }); }
     function histText(ln) { var t = el(D, 'textarea'); t.innerHTML = ln.slice(1).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); return t.value; }
     function histShow() {
-      histP.innerHTML = '<h4>历史（每次保存）</h4><div class="help">读取中…</div>';
+      histP.innerHTML = '<h4>' + esc(T('历史（每次保存）')) + '</h4><div class="help">' + esc(T('读取中…')) + '</div>';
       histApi('api/history?stat=1').then(function (r) {
         var vs = r.versions || [];
-        if (!vs.length) { histP.innerHTML = '<h4>历史（每次保存）</h4><div class="help">还没有存过，没有旧的版本。</div>'; return; }
-        histP.innerHTML = '<h4>历史（每次保存，新的在上面）</h4>' + vs.map(function (x) {
+        if (!vs.length) { histP.innerHTML = '<h4>' + esc(T('历史（每次保存）')) + '</h4><div class="help">' + esc(T('还没有存过，没有旧的版本。')) + '</div>'; return; }
+        histP.innerHTML = '<h4>' + esc(T('历史（每次保存，新的在上面）')) + '</h4>' + vs.map(function (x) {
           var d = new Date(x.when * 1000), t = (d.getMonth() + 1) + '-' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-          return '<div class="hv" data-v="' + x.v + '"><div><b>' + t + ' 保存</b><em>' + (x.add == null ? '' : (x.add || x.del ? '+' + x.add + ' −' + x.del + ' 行' : '内容没变')) + '</em><button data-h="diff">改了什么</button><button data-h="see">看存之前的样子</button></div></div>';
+          var stat = x.add == null ? '' : (x.add || x.del ? '+' + x.add + ' −' + x.del + (isEn() ? ' lines' : ' 行') : T('内容没变'));
+          return '<div class="hv" data-v="' + x.v + '"><div><b>' + (isEn() ? 'Saved ' + t : t + ' 保存') + '</b><em>' + esc(stat) + '</em><button data-h="diff">' + esc(T('改了什么')) + '</button><button data-h="see">' + esc(T('看存之前的样子')) + '</button></div></div>';
         }).join('');
-      }).catch(function () { histP.innerHTML = '<h4>历史</h4><div class="help">读不到历史，后台可能没开。</div>'; });
+      }).catch(function () { histP.innerHTML = '<h4>' + esc(T('历史')) + '</h4><div class="help">' + esc(T('读不到历史，后台可能没开。')) + '</div>'; });
     }
     histP.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-h]'); if (!b) return; var row = b.closest('.hv'), v = row.dataset.v;
       if (b.dataset.h === 'see') return W.open(HB[0] + '/h/' + histPath.split('/').map(encodeURIComponent).join('/') + '?v=' + v + '&oe=off', '_blank');
       var pre = row.querySelector('pre'); if (pre) { pre.remove(); return; }
-      pre = el(D, 'pre'); pre.textContent = '读取中…'; row.appendChild(pre);
+      pre = el(D, 'pre'); pre.textContent = T('读取中…'); row.appendChild(pre);
       histApi('api/diff?v=' + v).then(function (r) {
         var out = [], fmt = 0;
         (r.lines || []).forEach(function (ln) { var c = ln[0]; if (c !== '+' && c !== '-') return; var t = histText(ln); if (!t) { fmt++; return; } out.push('<i class="' + (c === '+' ? 'a' : 'd') + '">' + (c === '+' ? '+ ' : '− ') + t.replace(/[&<]/g, function (m) { return m === '&' ? '&amp;' : '&lt;'; }) + '</i>'); });
-        if (fmt) out.push('<i class="m">另有 ' + fmt + ' 行只改了格式、没有字</i>');
-        pre.innerHTML = out.join('') || '<i class="m">没有改字</i>';
-      }).catch(function () { pre.textContent = '读不到'; });
+        if (fmt) out.push('<i class="m">' + (isEn() ? fmt + (fmt === 1 ? ' other formatting-only line' : ' other formatting-only lines') : '另有 ' + fmt + ' 行只改了格式、没有字') + '</i>');
+        pre.innerHTML = out.join('') || '<i class="m">' + esc(T('没有改字')) + '</i>';
+      }).catch(function () { pre.textContent = T('读不到'); });
     });
     dock.addEventListener('pointerdown', function (e) { e.preventDefault(); }); // 点工具条不抢走页面的焦点
     dock.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+      if (a === 'lang') return setLang(isEn() ? 'zh' : 'en');
       if (a === 'undo') undo(); if (a === 'redo') redo(); if (a === 'save') save();
       if (a === 'present') present(sel && (pageOf(sel) || sel));
       if (a === 'toc') { tocShow = tocEl.hidden; docSync(); }
@@ -2354,31 +2539,31 @@
       if (a === 'theme') { helpP.style.display = insP.style.display = 'none'; if (theme.style.display === 'block') theme.style.display = 'none'; else { fillTheme(); theme.style.display = 'block'; } }
     });
     var findEl = $('.find'), fq = $('.fq'), frp = $('.fr'), fcount = findEl.querySelector('span');
-    function findShow() { fcount.textContent = FIND.hits.length ? (FIND.i + 1) + ' / ' + FIND.hits.length : (FIND.q ? '没找到' : ''); }
+    function findShow() { fcount.textContent = FIND.hits.length ? (FIND.i + 1) + ' / ' + FIND.hits.length : (FIND.q ? T('没找到') : ''); }
     function find(rep2) { commitEdit(); findEl.hidden = false; var s0 = String(getSelection()); if (s0 && s0.length < 60 && !/\n/.test(s0)) fq.value = s0; fq.focus(); fq.select(); findRun(fq.value); findShow(); if (rep2 && fq.value) { frp.focus(); frp.select(); } }
     function findHide() { findEl.hidden = true; findClose(); }
     fq.addEventListener('input', function () { findRun(fq.value); if (FIND.hits.length) findGo(0); findShow(); });
     findEl.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Escape') { e.preventDefault(); findHide(); } else if (e.key === 'Enter') { e.preventDefault(); if (e.target === frp) { findReplace(frp.value, false); } else findGo(e.shiftKey ? -1 : 1); findShow(); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); fq.select(); } });
     ['keyup', 'keypress', 'copy', 'cut', 'paste'].forEach(function (k) { findEl.addEventListener(k, function (e) { e.stopPropagation(); }); });
-    findEl.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var f = b.dataset.f; if (f === 'x') return findHide(); if (f === 'prev') findGo(-1); if (f === 'next') findGo(1); if (f === 'one') findReplace(frp.value, false); if (f === 'all') { var n = findReplace(frp.value, true); toastFn('替换了 ' + n + ' 处'); } findShow(); });
+    findEl.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var f = b.dataset.f; if (f === 'x') return findHide(); if (f === 'prev') findGo(-1); if (f === 'next') findGo(1); if (f === 'one') findReplace(frp.value, false); if (f === 'all') { var n = findReplace(frp.value, true); toastFn(isEn() ? ('Replaced ' + n + (n === 1 ? ' match' : ' matches')) : ('替换了 ' + n + ' 处')); } findShow(); });
     D.addEventListener('oe:change', function () { if (!findEl.hidden && FIND.q) { setTimeout(function () { findRun(FIND.q, true); findShow(); }, 0); } });
     // 备注
     var notesEl = $('.notes'), notesTa = notesEl.querySelector('textarea'), notesPg = null, notesOn = false, pnoteEl = $('.pnote'), pnoteOn = false;
     function notesSave() { if (notesPg && D.contains(notesPg)) setNotes(notesPg, notesTa.value); }
-    function notesSync() { var pg = notesOn && !presenting ? curPage() : null; if (pg !== notesPg) { if (notesPg && D.activeElement === host && root.activeElement === notesTa) notesSave(); notesPg = pg; } notesEl.hidden = !pg; if (!pg) return; notesEl.querySelector('h5').textContent = '第 ' + (pages().indexOf(pg) + 1) + ' 页的备注'; if (root.activeElement !== notesTa) notesTa.value = notesText(pg); }
+    function notesSync() { var pg = notesOn && !presenting ? curPage() : null; if (pg !== notesPg) { if (notesPg && D.activeElement === host && root.activeElement === notesTa) notesSave(); notesPg = pg; } notesEl.hidden = !pg; if (!pg) return; var idx = pages().indexOf(pg) + 1; notesEl.querySelector('h5').textContent = isEn() ? ('Slide ' + idx + ' Notes') : ('第 ' + idx + ' 页的备注'); if (root.activeElement !== notesTa) notesTa.value = notesText(pg); }
     notesTa.addEventListener('blur', notesSave); notesTa.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') notesTa.blur(); });
     ['keyup', 'keypress', 'copy', 'cut', 'paste'].forEach(function (k) { notesTa.addEventListener(k, function (e) { e.stopPropagation(); }); });
-    function pnote(toggle) { if (toggle) pnoteOn = !pnoteOn; var pg = presenting && pnoteOn ? pages()[cur] : null, t = pg ? notesText(pg) : ''; pnoteEl.hidden = !pg; if (pg) pnoteEl.textContent = t || '（这一页没有备注）'; }
+    function pnote(toggle) { if (toggle) pnoteOn = !pnoteOn; var pg = presenting && pnoteOn ? pages()[cur] : null, t = pg ? notesText(pg) : ''; pnoteEl.hidden = !pg; if (pg) pnoteEl.textContent = t || T('（这一页没有备注）'); }
     var tocEl = $('.toc'), tocShow = null;
     function toc(list, words, docLeft) {
       var wc = $('.wc'), tb = $('[data-a=toc]');
       if (!list) { tocEl.hidden = true; wc.hidden = true; tb.hidden = true; return; }
-      wc.hidden = false; wc.textContent = words + ' 字'; tb.hidden = list.length < 2;
+      wc.hidden = false; wc.textContent = isEn() ? (words + ' chars') : (words + ' 字'); tb.hidden = list.length < 2;
       var pr = D.elementFromPoint(40, 110), mine = pr && (pr === host || host.contains(pr)), room = docLeft >= 236 && (!pr || mine || pr === D.body || pr === D.documentElement); // 左边已经有网页自己的东西（比如它自带的目录）就不挤进去
       var on = list.length >= 2 && (tocShow == null ? room : tocShow);
       tocEl.hidden = !on; if (!on) return;
       var top = Math.min.apply(null, list.map(function (x) { return x.lv; }));
-      var h = '<h5>目录</h5>' + list.map(function (x, i) { return '<a data-i="' + i + '" class="l' + (x.lv - top + 1) + '" title="' + esc(x.t) + '">' + esc(x.t) + '</a>'; }).join('');
+      var h = '<h5>' + esc(T('目录')) + '</h5>' + list.map(function (x, i) { return '<a data-i="' + i + '" class="l' + (x.lv - top + 1) + '" title="' + esc(x.t) + '">' + esc(x.t) + '</a>'; }).join('');
       if (tocEl.__h !== h) { tocEl.innerHTML = h; tocEl.__h = h; }
     }
     function tocOn(i) { [].forEach.call(tocEl.querySelectorAll('a'), function (a, j) { a.classList.toggle('on', j === i); }); }
@@ -2399,8 +2584,8 @@
     function isColor(v) { return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v); }
     function fillTheme() {
       var t = themeVars();
-      if (!t) { theme.innerHTML = '<h4>主题</h4><div class="help">这个网页没把颜色、字体写在开头（:root），没法统一换。</div>'; return; }
-      theme.innerHTML = '<h4>主题：改这里，全篇跟着变</h4>' + t.vars.map(function (v) {
+      if (!t) { theme.innerHTML = '<h4>' + esc(T('主题')) + '</h4><div class="help">' + esc(T('这个网页没把颜色、字体写在开头（:root），没法统一换。')) + '</div>'; return; }
+      theme.innerHTML = '<h4>' + esc(T('主题：改这里，全篇跟着变')) + '</h4>' + t.vars.map(function (v) {
         return '<div class="row"><label title="' + v.name + '">' + v.name.replace(/^--/, '') + '</label>' +
           (isColor(v.val) ? '<input type="color" data-v="' + v.name + '" value="' + (v.val.length === 4 ? '#' + v.val[1] + v.val[1] + v.val[2] + v.val[2] + v.val[3] + v.val[3] : v.val) + '">' : '') +
           '<input type="text" data-v="' + v.name + '" value="' + esc(v.val) + '"></div>';
@@ -2408,11 +2593,11 @@
     }
     theme.addEventListener('change', function (e) { var i = e.target; if (i.dataset.v) { setThemeVar(i.dataset.v, i.value); fillTheme(); } });
     theme.addEventListener('keydown', function (e) { e.stopPropagation(); });
-    function status() { stEl.textContent = dirty ? '未保存' : '已保存'; stEl.classList.toggle('d', dirty); $('[data-a=present]').hidden = !pages().length || D.documentElement.hasAttribute('data-oe-noshow'); $('[data-a=film]').hidden = !isDeck() || innerWidth < 900; $('[data-a=notes]').hidden = !isDeck(); notesSync(); }
+    function status() { stEl.textContent = T(dirty ? '未保存' : '已保存'); stEl.classList.toggle('d', dirty); $('[data-a=present]').hidden = !pages().length || D.documentElement.hasAttribute('data-oe-noshow'); $('[data-a=film]').hidden = !isDeck() || innerWidth < 900; $('[data-a=notes]').hidden = !isDeck(); notesSync(); }
     var tt; function toastFn(m) { var t = $('.toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('on'); }, 2200); }
     function input(r, v) { var i = el(D, 'input', { class: 'svgin', value: v }); i.style.left = r.left + 'px'; i.style.top = (r.top - 4) + 'px'; i.style.width = Math.max(80, r.width + 30) + 'px'; root.appendChild(i); i.focus(); i.select(); return i; }
     function dialog(title, tip, val, ok) {
-      var m = el(D, 'div', { class: 'mask' }, '<div class="dlg"><h3>' + title + '</h3><p>' + tip + '</p><textarea></textarea><div class="ok"><button>取消</button><button class="p">好</button></div></div>');
+      var m = el(D, 'div', { class: 'mask' }, '<div class="dlg"><h3>' + title + '</h3><p>' + tip + '</p><textarea></textarea><div class="ok"><button>' + esc(T('取消')) + '</button><button class="p">' + esc(T('好')) + '</button></div></div>');
       root.appendChild(m); var ta = m.querySelector('textarea'); ta.value = val; ta.focus();
       ta.addEventListener('keydown', function (e) { e.stopPropagation(); });
       m.addEventListener('click', function (e) { if (e.target.tagName !== 'BUTTON') return; if (e.target.classList.contains('p')) ok(ta.value); m.remove(); });
@@ -2422,7 +2607,46 @@
     function mode(on) { pnav.hidden = !on; dock.style.display = on ? 'none' : ''; theme.style.display = helpP.style.display = 'none'; if (on) { findHide(); insP.style.display = 'none'; } else pnoteOn = false; notesSync(); pnote(); }
     function nav(i, n, hasDemo) { pnote(); pnav.querySelector('span').textContent = i + ' / ' + n; pnav.querySelector('[data-n=demo]').hidden = !hasDemo; }
     function hand(x, y, down) { if (x == null) { handEl.hidden = true; return; } handEl.hidden = false; handEl.style.transform = 'translate(' + x + 'px,' + y + 'px)'; handEl.classList.toggle('down', !!down); }
-    var api = { ctx: ctx, ask: ask, angle: angle, find: find, pnote: pnote, notesSync: notesSync, toc: toc, tocOn: tocOn, pal: showPal, pickImg: function () { fileIn.click(); }, marq: marq, mode: mode, nav: nav, hand: hand, host: host, draw: draw, grip: function (g) { gripEl = g; api.gripEl = g; }, gripEl: null, bar: barFor, status: status, toast: toastFn, input: input, dialog: dialog };
+    function relabel() {
+      gripB.title = T('按住上下拖，换位置');
+      rotH.title = T('拖着转（按住 Shift 每 15° 一档）');
+      var set = function (s, tx, ti) { var e = $(s); if (!e) return; if (tx != null) e.textContent = tx; if (ti != null) e.title = ti; };
+      set('[data-a=undo]', null, T('撤销 Ctrl+Z')); set('[data-a=redo]', null, T('重做 Ctrl+Shift+Z'));
+      set('[data-a=notes]', T('备注'), T('这一页的备注')); set('[data-a=toc]', T('目录'), T('目录'));
+      set('[data-a=film]', T('缩略图'), T('显示 / 收起左边的缩略图')); set('[data-a=ins]', T('＋ 插入'), T('插入文本框、形状、图片、表格'));
+      set('[data-a=hist]', T('历史'), T('每次保存的时间、改了哪几行')); set('[data-a=theme]', T('主题'));
+      set('[data-a=present]', T('▶ 放映')); set('[data-a=lang]', isEn() ? '中文' : 'EN', isEn() ? '切换到中文' : 'Switch to English');
+      set('[data-a=save]', T('保存'));
+      $('.helpp .help').innerHTML = isEn()
+        ? '<b>Click</b> to select, drag to move; <b>click again</b> to drill down and edit text.<br>' +
+          '<b>Double-click</b> to edit text directly. Markdown works while typing: start a line with <code># </code>–<code>###### </code>, <code>- </code>, <code>1. </code>, <code>&gt; </code>, <code>[] </code>, <code>---</code> or <code>```</code>; inline **bold**, *italic*, `code`, ~~strike~~, [text](url); full Markdown pastes cleanly too.<br>' +
+          'Use <b>+ Insert</b> at the bottom right to add text boxes, shapes, images, or tables (or paste/drop images directly). The floating bar adjusts font size, weight, color, and alignment. <b>Ctrl+C / V</b> copies and pastes items (click another slide first to paste there).<br><b>Drag corners</b> to resize (hold Shift to unlock aspect ratio); snapping guides align automatically (hold Alt to bypass).<br>' +
+          '<b>Shift+click</b> or <b>marquee drag</b> to multi-select, move, and align together; <b>Ctrl+A</b> selects all on the slide.<br><b>Right-click</b> for layers, flip, group, and HTML source. Type while a text box is selected to append; hold <b>Shift</b> to constrain axis, <b>Ctrl</b> to drag a copy. <b>Ctrl+M</b> inserts a slide, <b>PageUp / PageDown</b> switches slides.<br><b>Ctrl+G</b> / <b>Ctrl+Shift+G</b> to group / ungroup; drag the top dot to rotate. <b>Ctrl+F</b> to find &amp; replace.<br><b>Delete</b> removes, <b>Ctrl+D</b> duplicates, <b>Ctrl+[ / ]</b> reorders layers, arrow keys nudge.<br>' +
+          '<b>Ctrl+S</b> saves, <b>F5</b> presents.'
+        : '<b>点一下</b> 选中，按住就能拖；<b>再点一下</b> 选中里面那一层，字就开始改。<br>' +
+          '<b>双击</b> 直接改字；改字时认 Markdown：行首「# 」到「###### 」标题、「- 」「1. 」列表、「&gt; 」引用、「[] 」待办，「---」回车是分割线，「```」回车是代码块；**粗体**、*斜体*、`代码`、~~删除线~~、[字](网址)；整段 Markdown 也能直接粘贴。<br>' +
+          '右下角<b>「＋ 插入」</b>加文本框、形状、图片、表格；图片也能直接粘贴或拖进来。选中后工具条上能调字号、粗细、颜色、对齐。<b>Ctrl+C / V</b> 复制粘贴选中的东西（先点别的页再粘贴，就贴到那一页）。<br><b>拖角</b> 改大小（按住 Shift 不保持比例），拖动时自动对齐，按住 Alt 不对齐。<br>' +
+          '<b>按住 Shift 点</b> 或在空白处<b>拉框</b>，一次选一批，一起拖、一起对齐；<b>Ctrl+A</b> 选这一页全部。<br><b>右键</b>有常用操作。选中文字框直接打字就接着写；按住 <b>Shift</b> 拖只走横竖，按住 <b>Ctrl</b> 拖是拖出一份。<b>Ctrl+M</b> 新建页，<b>PageUp / PageDown</b> 翻页。<br><b>Ctrl+G</b> 组合，<b>Ctrl+Shift+G</b> 取消组合；选中后上方的小圆点拖着转。<b>Ctrl+F</b> 查找和替换。<br><b>Delete</b> 删除，<b>Ctrl+D</b> 复制，<b>Ctrl+[ / ]</b> 往下 / 往上一层，方向键微调。<br>' +
+          '<b>Ctrl+S</b> 保存，<b>F5</b> 放映。';
+      set('[data-n=prev]', null, T('上一步 ←')); set('[data-n=next]', null, T('下一步 → / 空格'));
+      set('[data-n=pv]', T('演讲者视图'), T('另开一个窗口：这一页、下一步、备注、计时（C）'));
+      set('[data-n=note]', T('备注'), T('显示 / 收起这一页的备注 S'));
+      set('[data-n=demo]', T('↻ 演示'), T('再演示一遍 R'));
+      set('[data-n=exit]', null, T('退出放映 Esc'));
+      fq.placeholder = T('查找'); frp.placeholder = T('替换成');
+      set('[data-f=prev]', null, T('上一个 Shift+Enter')); set('[data-f=next]', null, T('下一个 Enter'));
+      set('[data-f=one]', T('替换')); set('[data-f=all]', T('全部替换')); set('[data-f=x]', null, T('关闭 Esc'));
+      findShow();
+      notesTa.placeholder = T('这一页讲的时候要说的话（只有自己看得到，放映时按 S 显示）');
+      set('[data-k=text]', T('文本框')); set('[data-k=title]', T('小标题')); set('[data-k=img]', T('图片…')); set('[data-k=table]', T('表格'));
+      set('[data-k=rect]', T('矩形')); set('[data-k=circle]', T('圆')); set('[data-k=line]', T('线')); set('[data-k=hr]', T('分割线'));
+      tocEl.__h = '';
+      if (theme.style.display === 'block') fillTheme();
+      if (histP.style.display === 'block') histShow();
+      if (D.body) { status(); barFor(); } else { stEl.textContent = T(dirty ? '未保存' : '已保存'); }
+    }
+    relabel();
+    var api = { ctx: ctx, ask: ask, angle: angle, find: find, pnote: pnote, notesSync: notesSync, toc: toc, tocOn: tocOn, pal: showPal, pickImg: function () { fileIn.click(); }, marq: marq, mode: mode, nav: nav, hand: hand, host: host, draw: draw, grip: function (g) { gripEl = g; api.gripEl = g; }, gripEl: null, bar: barFor, status: status, toast: toastFn, input: input, dialog: dialog, relabel: relabel };
     return api;
   })();
   function toast(m) { ui.toast(m); }
@@ -2550,12 +2774,12 @@
     function clear(t, q) { var G = grid(modelOf(t)), ops = cells(G, q).filter(function (x) { return x.innerHTML !== ''; }).map(function (x) { return { t: 'inner', id: idOf(x), val: '' }; }); if (ops.length) run(ops, '清空格子'); }
     function styleCells(t, q, props, label) { var G = grid(modelOf(t)); run(cells(G, q).map(function (x) { return { t: 'attr', id: idOf(x), name: 'style', val: styleWith(x, props) }; }), label); }
     function moveRow(t, i, k) {
-      var G = grid(modelOf(t)), row = G.rows[i]; if (hasSpan(G, { r0: 0, r1: G.R - 1, c0: 0, c1: G.C - 1 })) { toast('有合并的格子，先拆开再挪'); return -1; }
-      var ref = k < G.R ? G.rows[k] : null; if ((ref || G.rows[G.R - 1]).parentNode !== row.parentNode) { toast('表头和正文之间不能互相挪'); return -1; }
+      var G = grid(modelOf(t)), row = G.rows[i]; if (hasSpan(G, { r0: 0, r1: G.R - 1, c0: 0, c1: G.C - 1 })) { toast(T('有合并的格子，先拆开再挪')); return -1; }
+      var ref = k < G.R ? G.rows[k] : null; if ((ref || G.rows[G.R - 1]).parentNode !== row.parentNode) { toast(T('表头和正文之间不能互相挪')); return -1; }
       run([{ t: 'remove', id: idOf(row) }, { t: 'insert', html: row.outerHTML, pid: idOf(row.parentNode), nid: ref ? idOf(ref) : null }], '挪一行'); return k > i ? k - 1 : k;
     }
     function moveCol(t, i, k) {
-      var mt = modelOf(t), G = grid(mt), ops = [], cg = colgroup(mt); if (hasSpan(G, { r0: 0, r1: G.R - 1, c0: 0, c1: G.C - 1 })) { toast('有合并的格子，先拆开再挪'); return -1; }
+      var mt = modelOf(t), G = grid(mt), ops = [], cg = colgroup(mt); if (hasSpan(G, { r0: 0, r1: G.R - 1, c0: 0, c1: G.C - 1 })) { toast(T('有合并的格子，先拆开再挪')); return -1; }
       G.rows.forEach(function (row, r) { var x = G.g[r][i], ref = k < G.C ? G.g[r][k] : null; if (!x) return; ops.push({ t: 'remove', id: idOf(x) }, { t: 'insert', html: x.outerHTML, pid: idOf(row), nid: ref ? idOf(ref) : null }); });
       if (cg && cg.children.length === G.C && idOf(cg.children[i])) { var col = cg.children[i], cref = k < G.C ? cg.children[k] : null; ops.push({ t: 'remove', id: idOf(col) }, { t: 'insert', html: col.outerHTML, pid: idOf(cg), nid: cref ? idOf(cref) : null }); }
       run(ops, '挪一列'); return k > i ? k - 1 : k;
@@ -2583,8 +2807,8 @@
     }
     function cmd(what) {
       var n = qNow(); if (!n) return; var t = n.t, q = n.q, G = n.G, i, to = null, kind = n.kind;
-      if (what === 'row-' && q.r1 - q.r0 + 1 >= G.R) return toast('至少留一行；要删整张表，点左上角的小方块再按 Delete');
-      if (what === 'col-' && q.c1 - q.c0 + 1 >= G.C) return toast('至少留一列；要删整张表，点左上角的小方块再按 Delete');
+      if (what === 'row-' && q.r1 - q.r0 + 1 >= G.R) return toast(T('至少留一行；要删整张表，点左上角的小方块再按 Delete'));
+      if (what === 'col-' && q.c1 - q.c0 + 1 >= G.C) return toast(T('至少留一列；要删整张表，点左上角的小方块再按 Delete'));
       batch('改表格', function () {
         if (what === 'row+') { insRow(t, q.r1 + 1); to = [[q.r1 + 1, q.c0], [q.r1 + 1, q.c1]]; if (kind === 'row') to[1][1] = G.C - 1; }
         else if (what === 'rowA') { insRow(t, q.r0); to = [[q.r0, q.c0], [q.r0, q.c1]]; }
@@ -2605,16 +2829,17 @@
     function fill(c) { var n = qNow(); if (!n) return; batch('底色', function () { styleCells(n.t, n.q, { background: c || '' }, '底色'); }); if (!n.cell) redraw(); }
     function barList() {
       var n = qNow(), L = []; if (!n) return L; var many = cells(n.G, n.q).length > 1;
-      if (many) L.push(['tb:mg', '合并', '合并成一个格子']); if (hasSpan(n.G, n.q)) L.push(['tb:sp', '拆开', '把合并的格子拆回去']);
-      L.push(['pal:tbg', '底色', '格子的底色'], ['tb:al', '左', '靠左'], ['tb:ac', '中', '居中'], ['tb:ar', '右', '靠右'], ['|'], ['tb:row+', '＋行', '下面加一行'], ['tb:col+', '＋列', '右边加一列'], ['tb:row-', '－行', '删掉选中的行'], ['tb:col-', '－列', '删掉选中的列'], ['|'], ['tb:x', '清空', '清空内容 Delete']);
+      if (many) L.push(['tb:mg', T('合并'), T('合并成一个格子')]); if (hasSpan(n.G, n.q)) L.push(['tb:sp', T('拆开'), T('把合并的格子拆回去')]);
+      L.push(['pal:tbg', T('底色'), T('格子的底色')], ['tb:al', T('左'), T('靠左')], ['tb:ac', T('中'), T('居中')], ['tb:ar', T('右'), T('靠右')], ['|'], ['tb:row+', T('＋行'), T('下面加一行')], ['tb:col+', T('＋列'), T('右边加一列')], ['tb:row-', T('－行'), T('删掉选中的行')], ['tb:col-', T('－列'), T('删掉选中的列')], ['|'], ['tb:x', T('清空'), T('清空内容 Delete')]);
       return L;
     }
     function barRect(t) { t = t || (rng && rng.t); var r = rectOf(t), top = Math.max(r.top - 20, 58); return { left: r.left, right: r.right, top: top, bottom: r.bottom, width: r.width, height: r.bottom - top }; }
     function menu(t, q, G) {
-      var nr = q.r1 - q.r0 + 1, nc = q.c1 - q.c0 + 1, it = [['上面插入一行', '', function () { cmd('rowA'); }], ['下面插入一行', '', function () { cmd('row+'); }], ['左边插入一列', '', function () { cmd('colL'); }], ['右边插入一列', '', function () { cmd('col+'); }], ['-'],
-        ['删除' + (nr > 1 ? '这 ' + nr + ' 行' : '这一行'), '', function () { cmd('row-'); }], ['删除' + (nc > 1 ? '这 ' + nc + ' 列' : '这一列'), '', function () { cmd('col-'); }], ['-']];
-      if (cells(G, q).length > 1) it.push(['合并格子', '', function () { cmd('mg'); }]); if (hasSpan(G, q)) it.push(['拆开格子', '', function () { cmd('sp'); }]);
-      it.push(['清空内容', 'Delete', function () { cmd('x'); }], ['-'], ['删除整张表', '', function () { removeEl(t); }]);
+      var nr = q.r1 - q.r0 + 1, nc = q.c1 - q.c0 + 1, it = [[T('上面插入一行'), '', function () { cmd('rowA'); }], [T('下面插入一行'), '', function () { cmd('row+'); }], [T('左边插入一列'), '', function () { cmd('colL'); }], [T('右边插入一列'), '', function () { cmd('col+'); }], ['-'],
+        [isEn() ? (nr > 1 ? 'Delete ' + nr + ' rows' : 'Delete row') : ('删除' + (nr > 1 ? '这 ' + nr + ' 行' : '这一行')), '', function () { cmd('row-'); }],
+        [isEn() ? (nc > 1 ? 'Delete ' + nc + ' columns' : 'Delete column') : ('删除' + (nc > 1 ? '这 ' + nc + ' 列' : '这一列')), '', function () { cmd('col-'); }], ['-']];
+      if (cells(G, q).length > 1) it.push([T('合并格子'), '', function () { cmd('mg'); }]); if (hasSpan(G, q)) it.push([T('拆开格子'), '', function () { cmd('sp'); }]);
+      it.push([T('清空内容'), 'Delete', function () { cmd('x'); }], ['-'], [T('删除整张表'), '', function () { removeEl(t); }]);
       return it;
     }
 
@@ -2633,20 +2858,20 @@
         if (rng) { G = grid(rng.t); E = edges(rng.t, G); q = rect(G, rng.a, rng.b);
           h += '<i class="rg" style="' + px({ left: E.xs[q.c0], top: E.ys[q.r0], width: E.xs[q.c1 + 1] - E.xs[q.c0], height: E.ys[q.r1 + 1] - E.ys[q.r0] }) + '"></i>';
           if (!busy && !dragging && !rng.quiet) { var bs = [], many = cells(G, q).length > 1, B = function (a, t, red) { bs.push('<u data-a="g:' + a + '" title="' + t + '"' + (red ? ' class="red"' : '') + '>' + IC[a === 'col-' || a === 'row-' ? 'del' : a] + '</u>'); };
-            if (rng.kind === 'cell' && many) B('mg', '合并成一个格子'); if (hasSpan(G, q)) B('sp', '把合并的格子拆回去'); if (bs.length) bs.push('<s></s>');
-            if (rng.kind !== 'row') { B('al', '靠左'); B('ac', '居中'); B('ar', '靠右'); } B('bg', '底色');
-            if (rng.kind === 'col') { bs.push('<s></s>'); B('col-', '删掉这一列', 1); } if (rng.kind === 'row') { bs.push('<s></s>'); B('row-', '删掉这一行', 1); }
+            if (rng.kind === 'cell' && many) B('mg', T('合并成一个格子')); if (hasSpan(G, q)) B('sp', T('把合并的格子拆回去')); if (bs.length) bs.push('<s></s>');
+            if (rng.kind !== 'row') { B('al', T('靠左')); B('ac', T('居中')); B('ar', T('靠右')); } B('bg', T('底色'));
+            if (rng.kind === 'col') { bs.push('<s></s>'); B('col-', T('删掉这一列'), 1); } if (rng.kind === 'row') { bs.push('<s></s>'); B('row-', T('删掉这一行'), 1); }
             var gy = E.ys[q.r0] - (rng.kind === 'col' ? 56 : 46); if (gy < 6) gy = Math.min(innerHeight - 44, E.ys[q.r1 + 1] + 10);
             h += '<i class="grp" style="' + px({ left: Math.max(90, Math.min(innerWidth - 90, (E.xs[q.c0] + E.xs[q.c1 + 1]) / 2)), top: gy }) + '">' + bs.join('') + '</i>'; }
         }
         if (busy && busy.line) { var Eb = edges(busy.t, grid(busy.t)); h += '<i class="ln now" style="' + (busy.line.v ? px({ left: busy.line.at - 1, top: Eb.t, width: 2, height: Eb.b - Eb.t }) : px({ left: Eb.l, top: busy.line.at - 1, height: 2, width: Eb.r - Eb.l })) + '"></i>'; }
         else if (hv && !busy && !dragging) { var G2 = grid(hv.t), E2 = edges(hv.t, G2), L = hv.line, r = Math.min(hv.r, G2.R - 1), c = Math.min(hv.c, G2.C - 1), same = rng && rng.t === hv.t;
           if (L && L.k <= (L.v ? G2.C : G2.R)) {
-            if (L.v) { h += '<i class="ln" style="' + px({ left: E2.xs[L.k] - .5, top: E2.t, width: 1, height: E2.b - E2.t }) + '"></i>' + (L.k > 0 && L.k < G2.C ? '<i class="cw" data-a="cw" data-k="' + L.k + '" title="拖着改列宽" style="' + px({ left: E2.xs[L.k] - 4.5, top: E2.t, height: E2.b - E2.t }) + '"></i>' : '') + '<i class="pd pc" data-a="pc" data-k="' + L.k + '" title="在这里加一列" style="' + px({ left: E2.xs[L.k] - 14, top: E2.t - 8 }) + '">' + IC.plus + '</i>'; }
-            else h += '<i class="ln" style="' + px({ left: E2.l, top: E2.ys[L.k] - .5, height: 1, width: E2.r - E2.l }) + '"></i><i class="pd pr" data-a="pr" data-k="' + L.k + '" title="在这里加一行" style="' + px({ left: E2.l - 8, top: E2.ys[L.k] - 14 }) + '">' + IC.plus + '</i>';
+            if (L.v) { h += '<i class="ln" style="' + px({ left: E2.xs[L.k] - .5, top: E2.t, width: 1, height: E2.b - E2.t }) + '"></i>' + (L.k > 0 && L.k < G2.C ? '<i class="cw" data-a="cw" data-k="' + L.k + '" title="' + esc(T('拖着改列宽')) + '" style="' + px({ left: E2.xs[L.k] - 4.5, top: E2.t, height: E2.b - E2.t }) + '"></i>' : '') + '<i class="pd pc" data-a="pc" data-k="' + L.k + '" title="' + esc(T('在这里加一列')) + '" style="' + px({ left: E2.xs[L.k] - 14, top: E2.t - 8 }) + '">' + IC.plus + '</i>'; }
+            else h += '<i class="ln" style="' + px({ left: E2.l, top: E2.ys[L.k] - .5, height: 1, width: E2.r - E2.l }) + '"></i><i class="pd pr" data-a="pr" data-k="' + L.k + '" title="' + esc(T('在这里加一行')) + '" style="' + px({ left: E2.l - 8, top: E2.ys[L.k] - 14 }) + '">' + IC.plus + '</i>';
           } else if (G2.R && G2.C) {
-            h += '<i class="hd hc' + (same && rng.kind === 'col' && c >= q.c0 && c <= q.c1 ? ' on' : '') + '" data-a="hc" data-i="' + c + '" title="点一下选中这一列，拖着挪位置" style="' + px({ left: (E2.xs[c] + E2.xs[c + 1]) / 2 - 14, top: E2.t - 8 }) + '">' + IC.grip + '</i>' +
-              '<i class="hd hr' + (same && rng.kind === 'row' && r >= q.r0 && r <= q.r1 ? ' on' : '') + '" data-a="hr" data-i="' + r + '" title="点一下选中这一行，拖着挪位置" style="' + px({ left: E2.l - 8, top: (E2.ys[r] + E2.ys[r + 1]) / 2 - 14 }) + '">' + IC.grip + '</i>';
+            h += '<i class="hd hc' + (same && rng.kind === 'col' && c >= q.c0 && c <= q.c1 ? ' on' : '') + '" data-a="hc" data-i="' + c + '" title="' + esc(T('点一下选中这一列，拖着挪位置')) + '" style="' + px({ left: (E2.xs[c] + E2.xs[c + 1]) / 2 - 14, top: E2.t - 8 }) + '">' + IC.grip + '</i>' +
+              '<i class="hd hr' + (same && rng.kind === 'row' && r >= q.r0 && r <= q.r1 ? ' on' : '') + '" data-a="hr" data-i="' + r + '" title="' + esc(T('点一下选中这一行，拖着挪位置')) + '" style="' + px({ left: E2.l - 8, top: (E2.ys[r] + E2.ys[r + 1]) / 2 - 14 }) + '">' + IC.grip + '</i>';
           }
         }
       }
@@ -2784,13 +3009,13 @@
     }
     D.addEventListener('oe:change', function () { sig = ''; });
 
-    return { busy: function () { return !!(act || rng || press || hv); }, draw: draw, drop: drop, onEdit: onEdit, key: key, editKey: editKey, tabNew: tabNew, cellOf: cellOf, shift: shift, active: function (c) { return !!act && c.closest('table') === act; }, rng: function () { return rng && ok(rng.t) ? rng : null; },
+    return { busy: function () { return !!(act || rng || press || hv); }, draw: draw, relabel: function () { sig = ''; draw(); }, drop: drop, onEdit: onEdit, key: key, editKey: editKey, tabNew: tabNew, cellOf: cellOf, shift: shift, active: function (c) { return !!act && c.closest('table') === act; }, rng: function () { return rng && ok(rng.t) ? rng : null; },
       barList: barList, barRect: barRect, cmd: cmd, fill: fill, copy: copy, paste: paste, wants: wants };
   })();
   /* ---------- 文档里的「/」菜单、空段落的提示字、块左边的加号（行为照 BlockNote / Notion）。
      菜单里除了通用的几样，还列出这个网页自己声明的块：<template data-oe-block="名字" data-desc="说明">…</template> ---------- */
   var SL = (function () {
-    var sroot = ui.host.shadowRoot, css = el(D, 'style'), menu = el(D, 'div', { class: 'slash', hidden: '' }), ph = el(D, 'div', { class: 'ph', hidden: '' }), plus = el(D, 'div', { class: 'gplus', hidden: '', title: '在下面加一块' });
+    var sroot = ui.host.shadowRoot, css = el(D, 'style'), menu = el(D, 'div', { class: 'slash', hidden: '' }), ph = el(D, 'div', { class: 'ph', hidden: '' }), plus = el(D, 'div', { class: 'gplus', hidden: '', title: T('在下面加一块') });
     css.textContent = '.slash{position:fixed;width:286px;max-height:340px;overflow:auto;padding:4px;background:#fff;border:1px solid #eceef1;border-radius:8px;box-shadow:0 6px 24px rgba(15,23,42,.16);pointer-events:auto;scrollbar-width:thin}' +
       '.slash h6{margin:6px 10px 3px;font-size:11.5px;font-weight:500;color:#8a909b}.slash button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:5px 8px;border-radius:6px;cursor:pointer}' +
       '.slash button.on{background:#f1f2f4}.slash button i{flex:none;width:32px;height:32px;border-radius:6px;background:#f6f7f8;border:1px solid #eceef1;display:grid;place-items:center;font:600 12px/1 system-ui,sans-serif;font-style:normal;color:#4b5563}' +
@@ -2800,12 +3025,19 @@
     plus.innerHTML = '<svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg>';
     sroot.appendChild(css); sroot.appendChild(ph); sroot.appendChild(plus); sroot.appendChild(menu);
     var st = null;
-    var BASE = [['基础', '正文', '普通的一段', 'p text zhengwen', 'T', { md: '' }], ['基础', '大标题', '一级标题', 'h1 # biaoti title', 'H1', { md: '#' }], ['基础', '中标题', '二级标题', 'h2 ## biaoti', 'H2', { md: '##' }], ['基础', '小标题', '三级标题', 'h3 ### biaoti', 'H3', { md: '###' }],
-      ['基础', '列表', '带圆点的列表', 'ul list - liebiao', '•', { md: '-' }], ['基础', '编号列表', '1. 2. 3. 往下排', 'ol 1. list bianhao', '1.', { md: '1.' }], ['基础', '待办', '带勾选框的清单', 'todo [] check daiban', '☐', { md: '[]' }],
-      ['基础', '引用', '引用一段话', 'quote > yinyong', '”', { md: '>' }], ['基础', '代码块', '等宽字体的代码', 'code ``` daima', '{ }', { key: '```' }],
-      ['高亮块', '高亮块', '带底色的一块，用来强调', 'callout gaoliang gaoliangkuai highlight huang yellow', '💡', { html: '<div data-callout style="display:flex;gap:10px;margin:12px 0;padding:12px 16px;background:#fff7d6;border:1px solid #f3dc8a;border-radius:8px"><span>💡</span><div style="flex:1;min-width:0"><p style="margin:0">写要强调的内容</p></div></div>' }], ['高亮块', '高亮块 · 蓝', '带底色的一块，用来强调', 'callout gaoliang gaoliangkuai highlight lan blue', '📌', { html: '<div data-callout style="display:flex;gap:10px;margin:12px 0;padding:12px 16px;background:#e8f1fd;border:1px solid #b9d3f7;border-radius:8px"><span>📌</span><div style="flex:1;min-width:0"><p style="margin:0">写要强调的内容</p></div></div>' }], ['高亮块', '高亮块 · 绿', '带底色的一块，用来强调', 'callout gaoliang gaoliangkuai highlight lv green', '✅', { html: '<div data-callout style="display:flex;gap:10px;margin:12px 0;padding:12px 16px;background:#e6f6ea;border:1px solid #b5e0c0;border-radius:8px"><span>✅</span><div style="flex:1;min-width:0"><p style="margin:0">写要强调的内容</p></div></div>' }], ['高亮块', '高亮块 · 红', '带底色的一块，用来强调', 'callout gaoliang gaoliangkuai highlight hong red', '⚠️', { html: '<div data-callout style="display:flex;gap:10px;margin:12px 0;padding:12px 16px;background:#fdecea;border:1px solid #f5c1bb;border-radius:8px"><span>⚠️</span><div style="flex:1;min-width:0"><p style="margin:0">写要强调的内容</p></div></div>' }], ['基础', '分割线', '一条横线', 'hr --- divider line fengexian', '—', { ins: 'hr' }],
-      ['插入', '表格', '三行三列，行列随时加', 'table biaoge', '▦', { ins: 'table' }], ['插入', '图片', '从电脑里选一张图', 'image img picture tupian', '▣', { ins: 'img' }]];
-    function own() { return [].map.call(D.querySelectorAll('template[data-oe-block]'), function (t) { var n = t.getAttribute('data-oe-block') || '块'; return [t.getAttribute('data-group') || '这个网页的', n, t.getAttribute('data-desc') || '', (t.getAttribute('data-keys') || '') + ' ' + n, t.getAttribute('data-icon') || n.slice(0, 1), { html: t.innerHTML.trim() }]; }).filter(function (x) { return x[5].html; }); }
+    function baseItems() {
+      var co = esc(T('写要强调的内容'));
+      return [[T('基础'), T('正文'), T('普通的一段'), 'p text paragraph zhengwen', 'T', { md: '' }], [T('基础'), T('大标题'), T('一级标题'), 'h1 # biaoti title heading', 'H1', { md: '#' }], [T('基础'), T('中标题'), T('二级标题'), 'h2 ## biaoti heading', 'H2', { md: '##' }], [T('基础'), T('小标题'), T('三级标题'), 'h3 ### biaoti heading', 'H3', { md: '###' }],
+        [T('基础'), T('列表'), T('带圆点的列表'), 'ul list bullet - liebiao', '•', { md: '-' }], [T('基础'), T('编号列表'), T('1. 2. 3. 往下排'), 'ol 1. list numbered bianhao', '1.', { md: '1.' }], [T('基础'), T('待办'), T('带勾选框的清单'), 'todo [] check task daiban', '☐', { md: '[]' }],
+        [T('基础'), T('引用'), T('引用一段话'), 'quote > blockquote yinyong', '”', { md: '>' }], [T('基础'), T('代码块'), T('等宽字体的代码'), 'code ``` daima', '{ }', { key: '```' }],
+        [T('高亮块'), T('高亮块'), T('带底色的一块，用来强调'), 'callout gaoliang gaoliangkuai highlight huang yellow', '💡', { html: '<div data-callout style="display:flex;gap:10px;margin:12px 0;padding:12px 16px;background:#fff7d6;border:1px solid #f3dc8a;border-radius:8px"><span>💡</span><div style="flex:1;min-width:0"><p style="margin:0">' + co + '</p></div></div>' }],
+        [T('高亮块'), T('高亮块 · 蓝'), T('带底色的一块，用来强调'), 'callout gaoliang gaoliangkuai highlight lan blue', '📌', { html: '<div data-callout style="display:flex;gap:10px;margin:12px 0;padding:12px 16px;background:#e8f1fd;border:1px solid #b9d3f7;border-radius:8px"><span>📌</span><div style="flex:1;min-width:0"><p style="margin:0">' + co + '</p></div></div>' }],
+        [T('高亮块'), T('高亮块 · 绿'), T('带底色的一块，用来强调'), 'callout gaoliang gaoliangkuai highlight lv green', '✅', { html: '<div data-callout style="display:flex;gap:10px;margin:12px 0;padding:12px 16px;background:#e6f6ea;border:1px solid #b5e0c0;border-radius:8px"><span>✅</span><div style="flex:1;min-width:0"><p style="margin:0">' + co + '</p></div></div>' }],
+        [T('高亮块'), T('高亮块 · 红'), T('带底色的一块，用来强调'), 'callout gaoliang gaoliangkuai highlight hong red', '⚠️', { html: '<div data-callout style="display:flex;gap:10px;margin:12px 0;padding:12px 16px;background:#fdecea;border:1px solid #f5c1bb;border-radius:8px"><span>⚠️</span><div style="flex:1;min-width:0"><p style="margin:0">' + co + '</p></div></div>' }],
+        [T('基础'), T('分割线'), T('一条横线'), 'hr --- divider line fengexian', '—', { ins: 'hr' }],
+        [T('插入'), T('表格'), T('三行三列，行列随时加'), 'table biaoge', '▦', { ins: 'table' }], [T('插入'), T('图片'), T('从电脑里选一张图'), 'image img picture tupian', '▣', { ins: 'img' }]];
+    }
+    function own() { return [].map.call(D.querySelectorAll('template[data-oe-block]'), function (t) { var n = t.getAttribute('data-oe-block') || T('块'); return [t.getAttribute('data-group') || T('这个网页的'), n, t.getAttribute('data-desc') || '', (t.getAttribute('data-keys') || '') + ' ' + n, t.getAttribute('data-icon') || n.slice(0, 1), { html: t.innerHTML.trim() }]; }).filter(function (x) { return x[5].html; }); }
     function okHere() { // 只在文档里、普通的段落里管用
       if (!edit || presenting || !D.contains(edit.root) || /^(TD|TH|PRE)$/.test(edit.root.tagName) || freeAt(edit.root)) return false;
       var n = caretEl(); return !!n && !n.closest('pre,code,td,th,figure,[data-oe-live]');
@@ -2821,9 +3053,9 @@
       if (!n || n.nodeType !== 3 || o < 1) return; var ch = n.data.charAt(o - 1), prev = n.data.charAt(o - 2);
       if (ch === '、') { if (textBefore(blockIn(n, edit.root), s.getRangeAt(0)) !== '、') return; } // 顿号只在一行的最前面算
       else if (ch !== '/' && ch !== '／') return; else if (prev && /[A-Za-z0-9:\/.<]/.test(prev)) return; // 网址、分数里的斜杠不算
-      st = { node: n, off: o - 1, all: own().concat(BASE), hit: 0, idx: 0 }; update();
+      st = { node: n, off: o - 1, all: own().concat(baseItems()), hit: 0, idx: 0 }; update();
     }
-    function openFor(block) { st = { manual: true, block: block, all: own().concat(BASE), hit: 0, idx: 0 }; update(); }
+    function openFor(block) { st = { manual: true, block: block, all: own().concat(baseItems()), hit: 0, idx: 0 }; update(); }
     function close() { if (!st) return; st = null; menu.hidden = true; phDraw(); }
     function update() {
       var q = query(); if (q == null) return close(); var k = q.trim().toLowerCase();
@@ -2833,7 +3065,7 @@
     }
     function render() {
       var h = '', g = null; st.list.forEach(function (it, i) { if (it[0] !== g) { g = it[0]; h += '<h6>' + esc(g) + '</h6>'; } h += '<button data-i="' + i + '"' + (i === st.idx ? ' class="on"' : '') + '><i>' + esc(it[4]) + '</i><div><b>' + esc(it[1]) + '</b><span>' + esc(it[2]) + '</span></div></button>'; });
-      menu.innerHTML = h || '<p>没有对得上的</p>'; menu.hidden = false; ph.hidden = true;
+      menu.innerHTML = h || '<p>' + esc(T('没有对得上的')) + '</p>'; menu.hidden = false; ph.hidden = true;
       var s = getSelection(), r = s.rangeCount ? s.getRangeAt(0).getBoundingClientRect() : null; if (!r || (!r.width && !r.height && !r.top)) r = rectOf(st.manual ? st.block : blockIn(s.anchorNode, edit.root));
       if (st.up == null) st.up = innerHeight - r.bottom < 300 && r.top > innerHeight - r.bottom;
       menu.style.left = Math.max(8, Math.min(innerWidth - 294, r.left)) + 'px';
@@ -2894,7 +3126,7 @@
           if (x !== edit.root && /^(P|DIV|H[1-6])$/.test(x.tagName) && !x.closest('td,th,li,blockquote,pre,figure') && !x.textContent.replace(/[​\n]/g, '') && !x.querySelector('img,input,hr,table')) b = x; }
       }
       if (!b) { ph.hidden = true; return; }
-      var r = rectOf(b), c = cs(b); ph.hidden = false; ph.textContent = /^H/.test(b.tagName) ? '标题' : '输入文字，或者打「/」插入标题、表格、图片…';
+      var r = rectOf(b), c = cs(b); ph.hidden = false; ph.textContent = /^H/.test(b.tagName) ? T('标题') : T('输入文字，或者打「/」插入标题、表格、图片…');
       ph.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;padding:' + c.paddingTop + ' ' + c.paddingRight + ' ' + c.paddingBottom + ' ' + c.paddingLeft + ';font:' + c.font + ';line-height:' + c.lineHeight + ';letter-spacing:' + c.letterSpacing + ';text-align:' + c.textAlign;
     }
     function draw() { // 加号跟着块左边的把手走
@@ -2919,8 +3151,9 @@
       var p = el(D, 'p'); p.appendChild(D.createElement('br')); box.after(p); b.remove(); caretTo(p); e.preventDefault(); e.stopPropagation(); histPush(); ui.draw(); phDraw(); return true;
     }
     function isFlowBox(p) { return p.matches(DOC_SEL) || /^(SECTION|ARTICLE|MAIN|BODY)$/.test(p.tagName); }
-    function layouts() { return [].map.call(D.querySelectorAll('template[data-oe-page]'), function (t) { return { name: t.getAttribute('data-oe-page') || '版式', html: t.innerHTML.trim() }; }).filter(function (x) { return x.html; }); }
-    return { key: key, exitKey: exitKey, draw: draw, close: close, layouts: layouts, open: function () { return !!st; } };
+    function layouts() { return [].map.call(D.querySelectorAll('template[data-oe-page]'), function (t) { return { name: t.getAttribute('data-oe-page') || T('版式'), html: t.innerHTML.trim() }; }).filter(function (x) { return x.html; }); }
+    function relabel() { plus.title = T('在下面加一块'); phDraw(); if (st) { st.all = own().concat(baseItems()); update(); } }
+    return { key: key, exitKey: exitKey, draw: draw, relabel: relabel, close: close, layouts: layouts, open: function () { return !!st; } };
   })();
   function refreshAll() { drawLinks(); ui.draw(); ui.bar(); }
 
@@ -2952,7 +3185,17 @@
       '[data-oe][contenteditable=true]{outline:none}';
     D.head.appendChild(css);
     claimAll(); fitPages(); drawLinks(); ui.status();
-    if (/^https?:$/.test(location.protocol)) fetch(location.pathname + '?oe-rev=1').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.oeRev) ST.rev = j.oeRev; }).catch(function () {}); // 记下打开时是哪一版，保存时好知道有没有被别人改过
+    if (ST.navRev) {
+      ST.rev = ST.navRev;
+      ST.putOk = true;
+    } else if (/^https?:$/.test(location.protocol)) {
+      ST.revProbe = fetch(location.pathname + '?oe-rev=1')
+        .then(function (r) { return r.ok ? r.json().catch(function () { return null; }) : null; })
+        .then(function (j) { if (j && j.oeRev) { ST.rev = j.oeRev; ST.putOk = true; } else ST.putOk = false; })
+        .catch(function () { ST.putOk = false; }); // 确认后台支持保存协议，并记下打开时是哪一版
+    } else {
+      ST.putOk = false;
+    }
     W.addEventListener('resize', function () { filmSync(); drawLinks(); ui.draw(); docSync(); });
     filmSync(); docSync(); setTimeout(filmLater, 900); setTimeout(filmLater, 2600);
     var hasLinks = !!D.querySelector('svg[data-from][data-to]');
@@ -2979,7 +3222,7 @@
       record([{ t: 'inner', id: idOf(elm), val: after }], [{ t: 'inner', id: idOf(elm), val: before }], label || '改内容');
       return true;
     }
-    W.__oe.api = { commit: commitLive, isDirty: function () { return dirty || !!edit; }, serialize: serialize, model: M, undo: undo, redo: redo, select: function (e) { select(e); }, save: save };
+    W.__oe.api = { commit: commitLive, isDirty: function () { return dirty || !!edit; }, serialize: serialize, model: M, undo: undo, redo: redo, select: function (e) { select(e); }, save: save, setLang: setLang, getLang: function () { return LANG; } };
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
 })();
@@ -3277,6 +3520,16 @@ details.fold table{margin:10px 0 2px}
 (function () {
   var D = document, W = window, SVGNS = 'http://www.w3.org/2000/svg';
   if (W.__oeCharts) return; W.__oeCharts = true;
+  function langOf() {
+    if (W.__oe && W.__oe.lang) return W.__oe.lang;
+    try { var sp = new URLSearchParams(location.search), q = sp.get('oe-lang') || sp.get('lang'); if (q === 'en' || q === 'zh') return q; } catch (e) {}
+    try { if (W.parent && W.parent !== W && (W.parent.__oeLang === 'en' || W.parent.__oeLang === 'zh')) return W.parent.__oeLang; } catch (e) {}
+    try { var s = localStorage.getItem('oe-lang'); if (s === 'en' || s === 'zh') return s; } catch (e) {}
+    var hl = (D.documentElement.getAttribute('lang') || '').trim().toLowerCase();
+    if (hl) return /^zh\b/.test(hl) ? 'zh' : 'en';
+    return /^zh\b/i.test(navigator.language || '') ? 'zh' : 'en';
+  }
+  function isEn() { return langOf() === 'en'; }
   var presenting = false, adj = null, uidN = 0;
   function interactive() { return presenting || !D.querySelector('oe-ui'); } // 放映时，或者没装编辑功能时：点击归图表
   function cs(e) { return getComputedStyle(e); }
@@ -3321,7 +3574,7 @@ details.fold table{margin:10px 0 2px}
   function chartData(f) {
     var t = sourceOf(f);
     var pk = f.getAttribute('data-series'), by = f.getAttribute('data-pick');
-    if (by) { var pv = scope()[by]; if (pv != null && pv !== '' && pv !== '全部') pk = String(pv); } // 筛选按钮选了哪一组
+    if (by) { var pv = scope()[by]; if (pv != null && pv !== '' && pv !== '全部' && !/^all$/i.test(String(pv))) pk = String(pv); } // 筛选按钮选了哪一组
     var pick = pk ? pk.split(/[,，]\s*/) : null;
     if (t) return tableData(t, pick);
     var s = f.querySelector('script[type="application/json"]'), d;
@@ -3339,7 +3592,7 @@ details.fold table{margin:10px 0 2px}
     var c = f.querySelector(':scope > .oe-crumb'), path = f.__oePath || [];
     if (!path.length) { if (c) c.remove(); return; }
     if (!c) { c = el(D, 'div', { class: 'oe-crumb', 'data-oe-gen': '' }); f.insertBefore(c, f.firstChild); c.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) drill(f, +b.value); }); }
-    c.innerHTML = ['全部'].concat(path).map(function (nm, i) { return i === path.length ? '<b>' + esc(nm) + '</b>' : '<button value="' + i + '">' + esc(nm) + '</button>'; }).join('<i>›</i>');
+    c.innerHTML = [isEn() ? 'All' : '全部'].concat(path).map(function (nm, i) { return i === path.length ? '<b>' + esc(nm) + '</b>' : '<button value="' + i + '">' + esc(nm) + '</button>'; }).join('<i>›</i>');
   }
 
   /* ---------- 活的数：滑块、开关、表格里的数 → 算出来的数、图、结论，一起跟着变 ----------
@@ -3505,7 +3758,7 @@ details.fold table{margin:10px 0 2px}
         if (fr > 0.06 && ke > 0.9) svg += txt(ox + Math.cos(am) * (r0 ? (r + r0) / 2 : r * .62), oy + Math.sin(am) * (r0 ? (r + r0) / 2 : r * .62) + fs * .35, Math.round(Math.max(0, tfirst[i]) / ttot * 100) + '%', 'middle', ' fill="#fff" font-weight="700" pointer-events="none"');
         a0 = a1;
       });
-      if (r0) { var hv = hot && tfirst[hot.i] != null; svg += txt(cx, cy - 2, hv ? full(tfirst[hot.i]) : full(Math.round(sum(tfirst) * ke)), 'middle', ' font-size="' + (fs * 2.2) + '" font-weight="800"') + txt(cx, cy + fs * 1.6, hv ? labels[hot.i] : '合计', 'middle', ' fill-opacity=".6"'); }
+      if (r0) { var hv = hot && tfirst[hot.i] != null; svg += txt(cx, cy - 2, hv ? full(tfirst[hot.i]) : full(Math.round(sum(tfirst) * ke)), 'middle', ' font-size="' + (fs * 2.2) + '" font-weight="800"') + txt(cx, cy + fs * 1.6, hv ? labels[hot.i] : (isEn() ? 'Total' : '合计'), 'middle', ' fill-opacity=".6"'); }
       legend(labels, 350, 150 - (labels.length - 1) * fs * 1.05 + fs * .4, true, tfirst.map(full));
     } else if (type === 'radar') {
       var rcx = 190, rcy = 158, rr = 112, N = Math.max(3, labels.length), ang = function (i) { return -Math.PI / 2 + i / N * Math.PI * 2; };
@@ -3703,13 +3956,13 @@ details.fold table{margin:10px 0 2px}
     (d.series || []).forEach(function (s, si) {
       if (one && si) return;
       var v = (s.values || [])[m.i], extra = '';
-      if (/^(pie|donut)$/.test(type)) { var tot = (s.values || []).reduce(function (a, b) { return a + Math.max(0, +b || 0); }, 0) || 1; extra = '占 ' + Math.round(v / tot * 1000) / 10 + '%'; }
-      else if (type !== 'ring' && type !== 'radar' && m.i > 0 && (s.values || [])[m.i - 1]) { var p = (v - s.values[m.i - 1]) / Math.abs(s.values[m.i - 1]) * 100; extra = (type === 'funnel' ? '留下 ' + Math.round(v / s.values[m.i - 1] * 100) + '%' : (p >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(p * 10) / 10) + '%'); }
+      if (/^(pie|donut)$/.test(type)) { var tot = (s.values || []).reduce(function (a, b) { return a + Math.max(0, +b || 0); }, 0) || 1; extra = (isEn() ? '' : '占 ') + Math.round(v / tot * 1000) / 10 + '%'; }
+      else if (type !== 'ring' && type !== 'radar' && m.i > 0 && (s.values || [])[m.i - 1]) { var p = (v - s.values[m.i - 1]) / Math.abs(s.values[m.i - 1]) * 100; extra = (type === 'funnel' ? (isEn() ? 'Kept ' : '留下 ') + Math.round(v / s.values[m.i - 1] * 100) + '%' : (p >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(p * 10) / 10) + '%'); }
       h += '<div class="r' + (!one && m.s === si ? ' on' : '') + '"><i style="background:' + colors[(one ? m.i : si) % colors.length] + '"></i><span>' + esc(one ? (s.name || '') : (s.name || '')) + '</span><em>' + full(v) + '</em><u>' + extra + '</u></div>';
     });
     var note = (d.notes || [])[m.i]; if (note) h += '<p>' + esc(note) + '</p>';
-    if (d.children && d.children[lb]) h += '<p>点一下，看「' + esc(lb) + '」里面</p>';
-    else if (m.f.matches('[data-play~=adjust]') && sourceOf(m.f)) h += '<p>按住上下拖，改这个数</p>';
+    if (d.children && d.children[lb]) h += '<p>' + (isEn() ? 'Click to drill into “' + esc(lb) + '”' : '点一下，看「' + esc(lb) + '」里面') + '</p>';
+    else if (m.f.matches('[data-play~=adjust]') && sourceOf(m.f)) h += '<p>' + (isEn() ? 'Drag up or down to adjust' : '按住上下拖，改这个数') + '</p>';
     return h;
   }
   D.addEventListener('pointermove', function (e) {
@@ -3754,7 +4007,7 @@ details.fold table{margin:10px 0 2px}
   function cellFor(f, i, si) { // 图上第 i 行第 si 组，对应表格里哪一格
     var t = sourceOf(f); if (!t) return null;
     var rows = [].slice.call(t.rows).filter(function (r) { return r.cells.length; }), head = rows[0], row = rows[i + 1]; if (!row) return null;
-    var pk = f.getAttribute('data-series'), by = f.getAttribute('data-pick'), pv = by && scope()[by]; if (pv && pv !== '全部') pk = String(pv);
+    var pk = f.getAttribute('data-series'), by = f.getAttribute('data-pick'), pv = by && scope()[by]; if (pv && pv !== '全部' && !/^all$/i.test(String(pv))) pk = String(pv);
     var pick = pk ? pk.split(/[,，]\s*/) : null, cols = [];
     for (var j = 1; j < head.cells.length; j++) { var hn = head.cells[j].textContent.trim(); if (!NOTE_RE.test(hn) && (!pick || pick.indexOf(hn) >= 0)) cols.push(j); }
     var c = row.cells[cols[si]]; return c && !c.hasAttribute('data-calc') ? c : null;
@@ -3802,6 +4055,7 @@ details.fold table{margin:10px 0 2px}
   /* ---------- 和编辑功能配合：内容变了重画；放映翻页重播；退出放映恢复原样 ---------- */
   var lastPage = null, flyFrom = {};
   D.addEventListener('oe:change', function () { calcAll(); syncCharts(); });
+  D.addEventListener('oe:lang', function () { [].slice.call(D.querySelectorAll('[data-chart]')).forEach(function (f) { crumb(f); f.__oeKey = null; if (f.__oeSeen) renderCharts(f); }); if (pinned) { pinned = null; clearHot(); tip(null); } });
   D.addEventListener('input', function () { syncCharts(); }, true); // 正在改表格里的数：边打边变
   D.addEventListener('oe:present', function (e) {
     presenting = !!(e.detail && e.detail.on); lastPage = null; flyFrom = {};

@@ -23,6 +23,10 @@
   <a href="https://cminus01.github.io/weboffice/docs/demo.mp4">▶ 看完整演示视频（1 分钟）</a> · <a href="https://cminus01.github.io/weboffice/examples/cases/tech-doc.html">✎ 在线试改一个网页</a>
 </p>
 
+<p align="center">
+  或者一条命令把你自己的 HTML 变成可编辑网页：<code>python3 tool/office.py install page.html editable.html</code>
+</p>
+
 ## 安装
 
 网页办公室是一个 skill：装好以后，agent 做网页时会自动照着它来，做出来的网页打开就能改。
@@ -57,13 +61,19 @@ git clone https://github.com/cminus01/weboffice ~/.claude/skills/web-office
 
 - **轻量**：编辑功能就嵌在网页文件里，是一段纯 JavaScript。不依赖任何框架、渲染引擎和数据库，也不联网。
 - **发给别人也能改**：把 HTML 文件发出去，对方双击用浏览器打开就能改。在 Chrome / Edge 里按 Ctrl+S，第一次会问存到哪（选原文件就是存回去），之后就直接存；在别的浏览器里会下载一份改好的。
-- **只要有浏览器**：不装软件、不注册、不登录，电脑和手机都能用。
+- **只要有浏览器**：不装软件、不注册、不登录，电脑和手机都能用。内置中英双语界面（优先识别 `<html lang>` 与浏览器语言，支持一键手动切换并记住偏好）。
 - **任何 HTML 都能用**：模型写的、手写的、网上存下来的网页，装上编辑功能就能改，原来的写法不用改。
 - **存出来还是干净的 HTML**：页面里程序画出来的东西不会被写进文件，模型下次可以接着改同一个文件。
 
 ## 原理
 
 网页打开时，编辑功能先把网页的原文读进来，留一份干净的副本。你在页面上做的每个改动（改字、拖动、换颜色、加删表格行）都同步到这份副本上。按 Ctrl+S 时存的是这份副本，不是浏览器当前画出来的页面。所以页面上的动画、图表这些程序临时生成的东西不会混进文件，存出来的还是原来那份 HTML，只多了你的改动。
+
+**按 Ctrl+S 存到哪里：**
+
+- **在线演示 / 静态站点**：不会把你的 HTML 发回网站，直接写入你选择的本地文件（Chrome / Edge）或下载副本。
+- **双击打开的本地 `.html`**：写入你选择的文件（Chrome / Edge 选原文件即可覆盖）或下载副本；重新打开保存后的文件就能接着改。
+- **本地管理服务（`server.py`）**：直接存回 `files/` 原文件，并自动保留历史版本与改动记录。
 
 ## 三层架构
 
@@ -169,7 +179,11 @@ python3 tool/office.py install 你的网页.html 能改的网页.html
 python3 server.py 4180
 ```
 
-浏览器打开 <http://127.0.0.1:4180/>，点「新建」选一个模板就能开始。后台只听本机，要从别的机器访问，请在前面加一层反向代理，并自己加上登录验证。
+浏览器打开 <http://127.0.0.1:4180/>，点「新建」选一个模板就能开始。后台只听本机，并对所有 `POST` 写请求校验同源 `Origin`（协议、主机与端口）及 `X-OE: 1` 请求头防本地 CSRF；要从别的机器访问，请在前面加一层带登录验证的反向代理，并在启动时设置 `OE_TRUST_PROXY=1`（或指定 `OE_ALLOWED_ORIGINS`）。
+
+> **信任边界**：导入或存放的网页会保留原有脚本，并在首页同源 iframe 中打开。**请只在本地管理服务中导入或打开你信任的 HTML**。
+
+如果此前已有 `files/` 目录下的旧网页，升级后请运行 `python3 tool/office.py upgrade files` 并重新打开页面，使旧文档内嵌最新编辑器（从回收站还原或回退历史版本时会自动升级）。
 
 <details>
 <summary>首页的网页小图（可选）</summary>
@@ -200,6 +214,14 @@ export CHROME_PATH=/path/to/chrome   # 浏览器不在 playwright 默认位置�
 | `home.html` | 首页 |
 | `examples/` | 装好编辑功能的模板和示例，直接用浏览器打开 |
 | `files/` | 你的网页（第一次运行时自动建，不进仓库） |
+
+## 致谢
+
+`tool/office.js` 中部分交互设计参考了以下优秀开源项目：
+
+- **[Excalidraw](https://github.com/excalidraw/excalidraw)**（MIT 许可证）— 拖动吸附对齐与等间距参考线
+- **[Milkdown](https://github.com/Milkdown/milkdown)**（MIT 许可证，Copyright (c) 2020-present Mirone）— 表格行列拖拽把手与边线 `+` 增删交互
+- **[BlockNote](https://github.com/TypeCellOS/BlockNote)** — `/` 斜杠菜单与块级插入交互
 
 ## 许可证
 

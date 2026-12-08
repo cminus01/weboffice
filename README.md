@@ -20,10 +20,12 @@
 </p>
 
 <p align="center">
-  <a href="https://cminus01.github.io/weboffice/docs/demo.mp4">▶ Watch the full demo (1 min)</a> · <a href="https://cminus01.github.io/weboffice/examples/cases/tech-doc.html">✎ Try editing a page online</a>
+  <a href="https://cminus01.github.io/weboffice/docs/demo.mp4">▶ Watch the full demo (1 min)</a> · <a href="https://cminus01.github.io/weboffice/examples/cases/quickstart.html">✎ Try editing a page online</a>
 </p>
 
-> The UI is currently in Chinese.
+<p align="center">
+  Or make any HTML file editable in one command: <code>python3 tool/office.py install page.html editable.html</code>
+</p>
 
 ## Install
 
@@ -59,13 +61,19 @@ LLMs are great at writing web pages — a deck, a report or a dashboard takes mi
 
 - **Lightweight** — the editor lives inside the HTML file as plain JavaScript. No framework, no rendering engine, no database, no network access.
 - **Send it, and it is still editable** — share the HTML file; the recipient double-clicks it and edits in the browser. In Chrome / Edge, the first Ctrl+S asks where to save (pick the original file to overwrite it) and later saves go straight there; other browsers download the edited copy.
-- **Just a browser** — nothing to install, no sign-up, no login. Works on desktop and mobile.
+- **Just a browser** — nothing to install, no sign-up, no login. Works on desktop and mobile, with a bilingual English / Chinese UI (auto-detected from `<html lang>` and browser language, with a manual switcher).
 - **Works with any HTML** — pages written by a model, by hand, or saved from the web become editable once the editor is added. No need to rewrite them.
 - **Saves clean HTML** — content drawn at runtime by the page's own scripts is never written back, so a model can keep working on the same file next time.
 
 ## How it works
 
 When a page opens, the editor reads the page's original source and keeps a clean copy of it. Every edit you make on screen — text, dragging, colors, table rows — is applied to that copy as well. Ctrl+S saves the copy, not whatever the browser is currently rendering. Animations, charts and other things generated at runtime therefore never leak into the file: what you save is the original HTML plus your edits.
+
+**Where Ctrl+S saves:**
+
+- **Online demo / static site**: never sends your HTML back to the site — writes to a local file you pick (Chrome / Edge) or downloads a copy.
+- **Double-clicked local `.html`**: writes to the file you choose (Chrome / Edge; pick the original file to overwrite it) or downloads an edited copy — reopen the saved file to keep editing.
+- **Local home server (`server.py`)**: saves directly back to `files/` and keeps version history + diffs.
 
 ## Three layers
 
@@ -77,7 +85,7 @@ When a page opens, the editor reads the page's original source and keeps a clean
 
 ## Two ways to use it
 
-**With a template** — click **新建** (New) on the home page and pick slides, doc, report, spreadsheet, Markdown or a blank canvas. Layout and charts are already there; just edit.
+**With a template** — click **New** on the home page and pick slides, doc, report, spreadsheet, Markdown or a blank canvas. Layout and charts are already there; just edit.
 
 **Without a template** — let a model write any page from scratch, or take an existing page, and add the editor:
 
@@ -148,7 +156,7 @@ Markdown shortcuts work while typing (`## `, `- `, `> `, `**bold**`). Tables sup
 
 ### History: what changed in each save
 
-Every save keeps the previous copy (up to 30 per page). Open **历史** (History) to see what each save changed — additions in green, deletions in red — view the page as it was, or restore it from the home page. If two people edit the same page, the second one to save is warned first.
+Every save keeps the previous copy (up to 30 per page). Open **History** to see what each save changed — additions in green, deletions in red — view the page as it was, or restore it from the home page. If two people edit the same page, the second one to save is warned first.
 
 <p align="center"><img src="docs/images/history.png" alt="History panel" width="900"></p>
 
@@ -171,7 +179,11 @@ python3 tool/office.py install your-page.html editable.html
 python3 server.py 4180
 ```
 
-Open <http://127.0.0.1:4180/> and click **新建** (New) to start from a template. The server only listens on localhost; to reach it from other machines, put a reverse proxy in front and add your own authentication.
+Open <http://127.0.0.1:4180/> and click **New** to start from a template. The server only listens on localhost and validates request origin (scheme, host, port) + `X-OE: 1` on all `POST` requests to prevent local CSRF; to reach it from other machines, put a reverse proxy with authentication in front and start the server with `OE_TRUST_PROXY=1` (or set `OE_ALLOWED_ORIGINS`).
+
+> **Trust boundary:** imported and saved pages keep their own scripts and open in a same-origin iframe on the home page. **Only import or open HTML files you trust** in the local home server.
+
+If you are upgrading an existing `files/` folder from an earlier version, run `python3 tool/office.py upgrade files` and reopen open pages so they embed the latest editor (pages restored from Trash or version history are upgraded automatically).
 
 <details>
 <summary>Page thumbnails on the home page (optional)</summary>
@@ -202,6 +214,14 @@ Each save appends the diff between the old and new version to `files/.history/<p
 | `home.html` | Home page |
 | `examples/` | Templates and examples with the editor already inside — open them in a browser |
 | `files/` | Your pages (created on first run, not tracked by git) |
+
+## Acknowledgments
+
+Several editor interactions in `tool/office.js` are inspired by great open-source projects:
+
+- **[Excalidraw](https://github.com/excalidraw/excalidraw)** (MIT License) — snapping alignment and equal-spacing guides
+- **[Milkdown](https://github.com/Milkdown/milkdown)** (MIT License, Copyright (c) 2020-present Mirone) — table row/column drag handles and edge `+` controls
+- **[BlockNote](https://github.com/TypeCellOS/BlockNote)** — `/` slash menu and block insertion flow
 
 ## License
 
