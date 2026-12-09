@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -23,7 +23,9 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .glass{background:var(--glass);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);border:1px solid var(--edge);box-shadow:var(--shadow)}
 /* 左栏 */
 .side{border-radius:22px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.brand{display:flex;align-items:center;gap:11px;padding:20px 20px 14px;font-weight:700;font-size:16px;letter-spacing:.3px}
+.brand{display:flex;align-items:center;gap:11px;padding:20px 16px 14px 20px;font-weight:700;font-size:16px;letter-spacing:.3px}
+.brand .lang{margin-left:auto;border:1px solid var(--hair);background:rgba(255,255,255,.55);color:var(--muted);border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600;letter-spacing:.2px;transition:.15s}
+.brand .lang:hover{background:#fff;color:var(--ink)}
 .brand i{width:28px;height:28px;border-radius:8px;background:#1d1d1f;display:grid;place-items:center;color:#fff}
 .brand i svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .search{margin:2px 14px 10px;position:relative}
@@ -159,7 +161,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 <div class="bg"><i></i><i></i><i></i><i></i></div>
 <div class="app" id="app"><div class="shade" id="shade"></div>
   <aside class="side glass">
-    <div class="brand"><i><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg></i>网页办公室</div>
+    <div class="brand"><i><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg></i><span id="brandName">网页办公室</span><button class="lang" id="bLang" title="Switch language / 切换语言">EN</button></div>
     <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="搜名字、标题" autocomplete="off"></div>
     <div class="nav" id="nav"></div>
     <div class="foot" id="foot"></div>
@@ -174,7 +176,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
       <button class="btn lib" id="bFolder">新建文件夹</button>
       <button class="btn vw" id="bTab">在新标签页打开</button>
       <button class="btn p vw" id="bSave">保存</button>
-      <button class="btn p lib" id="bNew"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新建</button>
+      <button class="btn p lib" id="bNew"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="bNewTx">新建</span></button>
       <input type="file" id="file" accept=".html,.htm" multiple hidden>
     </div>
     <div class="body" id="body"></div>
@@ -185,6 +187,72 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
+  var LANG = (function () {
+    try { var sp = new URLSearchParams(location.search), q = sp.get('oe-lang') || sp.get('lang'); if (q === 'en' || q === 'zh') return q; } catch (e) {}
+    try { var s = localStorage.getItem('oe-lang'); if (s === 'en' || s === 'zh') return s; } catch (e) {}
+    return /^zh\b/i.test(navigator.language || '') ? 'zh' : 'en';
+  })();
+  window.__oeLang = LANG;
+  var EN = {
+    '网页办公室': 'Web Office', '搜名字、标题': 'Search name or title',
+    '文件夹、模板、回收站': 'Folders, templates, trash', '收起 / 展开左栏': 'Toggle sidebar',
+    '卡片': 'Grid', '列表': 'List', '导入网页': 'Import', '新建文件夹': 'New folder',
+    '在新标签页打开': 'Open in new tab', '保存': 'Save', '新建': 'New', '出错了': 'Something went wrong',
+    '刚刚': 'just now', '全部网页': 'All pages', '最近改过': 'Recent', '模板': 'Templates',
+    '回收站': 'Trash', '文件夹': 'Folders', '还没有文件夹': 'No folders yet',
+    '（最外层）': '(Root)', '这个网页不在了': 'This page no longer exists', '（预览）': ' (Preview)',
+    '没有找到': 'No results found', '现在有这几种起点。用模板新建的网页，打开就能直接改。': 'Choose a starting point. Pages created from templates are editable right away.',
+    '用它新建': 'Use template', '正在看…': 'Loading…', '删掉的东西都在这，可以放回去。': 'Deleted items are kept here and can be restored.',
+    '放回去': 'Restore', '彻底删除': 'Delete permanently', '回收站是空的': 'Trash is empty',
+    '还没有网页': 'No pages yet', '网页': 'Pages', '这里还是空的。点右上角「新建」，或者把网页拖进来。': 'Empty here. Click “New” at the top right, or drag HTML files here.',
+    '取消': 'Cancel', '好': 'OK', '新文件夹': 'New folder', '创建': 'Create',
+    '新建网页': 'New page', '起个名字': 'Page name', '未命名': 'Untitled', '创建并打开': 'Create & open',
+    '挪到哪个文件夹': 'Move to folder', '最外层': 'Root', '挪过去': 'Move', '改名': 'Rename',
+    '删除': 'Delete', '每次保存前，旧的一份会留在这里（最多 30 份）。': 'The previous copy is saved here before each save (up to 30 versions).',
+    '看看': 'View', '换回这一份': 'Restore', '还没有旧的版本。改过并保存之后，这里才会有。': 'No previous versions yet. Edit and save to create history.',
+    '关闭': 'Close', '换回去了；刚才那份也留在历史里': 'Restored; the previous copy is kept in history',
+    '打开': 'Open', '只看不改': 'View read-only', '复制一份': 'Duplicate', '历史版本': 'History',
+    '挪到…': 'Move to…', '下载': 'Download', '在里面新建文件夹': 'New subfolder',
+    '删了就找不回来了。': 'This cannot be undone.', '只能放 .html 网页': 'Only .html files can be imported',
+    '这个网页有没保存的改动': 'Unsaved changes', '要先保存吗？': 'Save changes before leaving?',
+    '留下继续改': 'Stay', '不保存': 'Discard', '保存并离开': 'Save & leave',
+    '这个网页没有装编辑功能': 'This page does not have the editor installed',
+    '导入的网页会保留脚本并在同源打开，请只导入你信任的 HTML': 'Imported pages keep their own scripts and open in the same origin — only import HTML files you trust',
+    '导入的网页会保留原有脚本，并在本地管理服务的同源页面中打开。请只导入你信任的 HTML。': 'Imported pages keep their own scripts and open in the same origin as the local home server. Only import HTML files you trust.',
+    '确认导入': 'Import'
+  };
+  var T = function (s) { return LANG === 'en' ? (EN[s] || s) : s; };
+  var tName = function (t) { return LANG === 'en' && t.name_en ? t.name_en : t.name; };
+  var tDesc = function (t) { return LANG === 'en' && t.desc_en ? t.desc_en : t.desc; };
+  var nPages = function (n) { return LANG === 'en' ? (n + (n === 1 ? ' page' : ' pages')) : (n + ' 个网页'); };
+  function applyChrome() {
+    document.documentElement.lang = LANG;
+    document.title = T('网页办公室');
+    $('brandName').textContent = T('网页办公室');
+    $('bLang').textContent = LANG === 'en' ? '中文' : 'EN';
+    $('bLang').title = LANG === 'en' ? '切换到中文' : 'Switch to English';
+    $('q').placeholder = T('搜名字、标题');
+    $('bMenu').title = T('文件夹、模板、回收站');
+    $('bSide').title = T('收起 / 展开左栏');
+    $('seg').children[0].title = T('卡片');
+    $('seg').children[1].title = T('列表');
+    $('bImport').textContent = T('导入网页');
+    $('bImport').title = T('导入的网页会保留脚本并在同源打开，请只导入你信任的 HTML');
+    $('bFolder').textContent = T('新建文件夹');
+    $('bTab').textContent = T('在新标签页打开');
+    $('bSave').textContent = T('保存');
+    $('bNewTx').textContent = T('新建');
+  }
+  function setLang(lg, fromStorage) {
+    if (lg !== 'zh' && lg !== 'en' || lg === LANG) return;
+    LANG = lg;
+    window.__oeLang = lg;
+    if (!fromStorage) try { localStorage.setItem('oe-lang', lg); } catch (e) {}
+    applyChrome();
+    render();
+    var a = frameApi();
+    if (a && a.setLang) try { a.setLang(lg, true); } catch (e) {}
+  }
   var S = { tree: { folders: [], files: [], templates: [] }, view: localStorage.getItem('oeHomeView') || 'grid', open: {}, q: '' };
   var IC = { home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', tpl: '<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="14" y="13" width="6" height="7" rx="1.5"/>', folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', page: '<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5v4h4M9 12.5h6M9 16h4"/>', plus: '<path d="M12 5v14M5 12h14"/>', trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>', none: '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>' };
   var ic = function (n) { return '<svg class="i" viewBox="0 0 24 24">' + IC[n] + '</svg>'; };
@@ -204,14 +272,23 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
     V.key = key; $('viewer').innerHTML = ''; V.frame = null; // 整个换掉，不会弹浏览器自己的「离开此页」
     if (!key) return;
     var f = document.createElement('iframe'); f.setAttribute('allowfullscreen', ''); f.setAttribute('allow', 'fullscreen; clipboard-read; clipboard-write'); f.src = src; $('viewer').appendChild(f); V.frame = f;
-    f.addEventListener('load', function () { try { f.contentWindow.focus(); } catch (e) {} });
+    f.addEventListener('load', function () { try { var a = frameApi(); if (a && a.setLang) a.setLang(LANG, true); f.contentWindow.focus(); } catch (e) {} });
   }
   function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('on'); }, 2200); }
   function api(path, data) {
-    return fetch(path, data ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : {}).then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || '出错了'); return j; }); });
+    var hdr = { 'X-OE-Lang': LANG };
+    var opt = data ? { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', 'X-OE': '1' }, hdr), body: JSON.stringify(data) } : { headers: hdr };
+    return fetch(path, opt).then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || T('出错了')); return j; }); });
   }
   function load() { return api('api/tree').then(function (t) { S.tree = t; S.loaded = true; render(); }).catch(function (e) { toast(e.message); }); }
-  function when(ts) { var d = new Date(ts * 1000), now = new Date(), diff = (now - d) / 1000; if (diff < 60) return '刚刚'; if (diff < 3600) return Math.floor(diff / 60) + ' 分钟前'; if (diff < 86400 && d.getDate() === now.getDate()) return '今天 ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); if (diff < 86400 * 7) return Math.floor(diff / 86400 + 1) + ' 天前'; return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function when(ts) {
+    var d = new Date(ts * 1000), now = new Date(), diff = (now - d) / 1000;
+    if (diff < 60) return T('刚刚');
+    if (diff < 3600) { var m = Math.floor(diff / 60); return LANG === 'en' ? m + 'm ago' : m + ' 分钟前'; }
+    if (diff < 86400 && d.getDate() === now.getDate()) return (LANG === 'en' ? 'Today ' : '今天 ') + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    if (diff < 86400 * 7) { var dy = Math.floor(diff / 86400 + 1); return LANG === 'en' ? dy + 'd ago' : dy + ' 天前'; }
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
   function size(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB'; }
   function base(p) { return p.split('/').pop(); }
   function parent(p) { return p.split('/').slice(0, -1).join('/'); }
@@ -222,11 +299,11 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
     var w = where(), h = '';
     // 刚打开一个网页时把它所在的文件夹展开一次；之后用户自己收起来就收起来，不能每次重画都硬展开（不然开着网页时点小箭头没反应）
     if (w.file && S.shown !== w.file) { S.shown = w.file; var pp = parent(w.file); while (pp) { S.open[pp] = true; pp = parent(pp); } }
-    h += '<div class="item' + (w.folder === '' ? ' on' : '') + '" data-go="" data-drop="">' + ic('home') + '<span class="nm">全部网页</span><span class="n">' + S.tree.files.length + '</span></div>';
-    h += '<div class="item' + (w.recent ? ' on' : '') + '" data-hash="!recent">' + ic('clock') + '<span class="nm">最近改过</span></div>';
-    h += '<div class="item' + (w.tpl ? ' on' : '') + '" data-hash="!templates">' + ic('tpl') + '<span class="nm">模板</span><span class="n">' + S.tree.templates.length + '</span></div>';
-    h += '<div class="item' + (w.trash ? ' on' : '') + '" data-hash="!trash">' + ic('trash') + '<span class="nm">回收站</span><span class="n">' + (S.tree.trash || '') + '</span></div>';
-    h += '<h6>文件夹<button id="navAdd" title="新建文件夹">+</button></h6>';
+    h += '<div class="item' + (w.folder === '' ? ' on' : '') + '" data-go="" data-drop="">' + ic('home') + '<span class="nm">' + esc(T('全部网页')) + '</span><span class="n">' + S.tree.files.length + '</span></div>';
+    h += '<div class="item' + (w.recent ? ' on' : '') + '" data-hash="!recent">' + ic('clock') + '<span class="nm">' + esc(T('最近改过')) + '</span></div>';
+    h += '<div class="item' + (w.tpl ? ' on' : '') + '" data-hash="!templates">' + ic('tpl') + '<span class="nm">' + esc(T('模板')) + '</span><span class="n">' + S.tree.templates.length + '</span></div>';
+    h += '<div class="item' + (w.trash ? ' on' : '') + '" data-hash="!trash">' + ic('trash') + '<span class="nm">' + esc(T('回收站')) + '</span><span class="n">' + (S.tree.trash || '') + '</span></div>';
+    h += '<h6>' + esc(T('文件夹')) + '<button id="navAdd" title="' + esc(T('新建文件夹')) + '">+</button></h6>';
     // 文件夹树：点小箭头展开，里面先是子文件夹，再是这个文件夹里的网页
     var walk = function (par, depth) {
       S.tree.folders.filter(function (f) { return parent(f) === par; }).forEach(function (f) {
@@ -240,9 +317,10 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
       });
     };
     walk('', 0);
-    if (!S.tree.folders.length) h += '<div class="item" style="color:var(--muted);cursor:default">还没有文件夹</div>';
+    if (!S.tree.folders.length) h += '<div class="item" style="color:var(--muted);cursor:default">' + esc(T('还没有文件夹')) + '</div>';
     $('nav').innerHTML = h;
-    $('foot').textContent = '共 ' + S.tree.files.length + ' 个网页 · ' + S.tree.folders.length + ' 个文件夹';
+    var nf = S.tree.files.length, nd = S.tree.folders.length;
+    $('foot').textContent = LANG === 'en' ? (nPages(nf) + ' · ' + nd + (nd === 1 ? ' folder' : ' folders')) : ('共 ' + nf + ' 个网页 · ' + nd + ' 个文件夹');
   }
 
   /* ---- 右边 ---- */
@@ -251,19 +329,19 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
       '<div class="meta"><b>' + esc(f.title || f.name.replace(/\.html?$/i, '')) + '</b><span>' + (showFolder && f.folder ? esc(f.folder) + ' · ' : '') + when(f.mtime) + ' · ' + size(f.size) + '</span></div></div>';
   }
   function fileRow(f, showFolder) {
-    return '<div class="row" draggable="true" data-file="' + esc(f.path) + '">' + ic('page') + '<b>' + esc(f.title || f.name) + '</b><span>' + esc(showFolder ? (f.folder || '（最外层）') : f.name) + '</span><span>' + when(f.mtime) + '</span><span>' + size(f.size) + '</span><button class="more" data-menu="file">⋯</button></div>';
+    return '<div class="row" draggable="true" data-file="' + esc(f.path) + '">' + ic('page') + '<b>' + esc(f.title || f.name) + '</b><span>' + esc(showFolder ? (f.folder || T('（最外层）')) : f.name) + '</span><span>' + when(f.mtime) + '</span><span>' + size(f.size) + '</span><button class="more" data-menu="file">⋯</button></div>';
   }
-  function folderCard(f) { return '<div class="card folder" draggable="true" data-folder="' + esc(f) + '" data-drop="' + esc(f) + '"><span class="fi">' + ic('folder') + '</span><div style="min-width:0;flex:1"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(base(f)) + '</b><span style="color:var(--muted);font-size:12px">' + countIn(f) + ' 个网页</span></div><button class="more" data-menu="folder">⋯</button></div>'; }
+  function folderCard(f) { return '<div class="card folder" draggable="true" data-folder="' + esc(f) + '" data-drop="' + esc(f) + '"><span class="fi">' + ic('folder') + '</span><div style="min-width:0;flex:1"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(base(f)) + '</b><span style="color:var(--muted);font-size:12px">' + esc(nPages(countIn(f))) + '</span></div><button class="more" data-menu="folder">⋯</button></div>'; }
   function renderMain() {
     var w = where(), b = $('body'), c = $('crumb'), q = S.q.trim().toLowerCase(), h = '';
     if (w.file != null || w.tview) {
       var fl = w.file != null ? S.tree.files.filter(function (f) { return f.path === w.file; })[0] : null, tp = w.tview ? S.tree.templates.filter(function (t) { return t.id === w.tview; })[0] : null;
-      if (!fl && !tp) { if (S.loaded) { toast('这个网页不在了'); go(w.file ? parent(w.file) : ''); } return; }
+      if (!fl && !tp) { if (S.loaded) { toast(T('这个网页不在了')); go(w.file ? parent(w.file) : ''); } return; }
       var ps = fl && fl.folder ? fl.folder.split('/') : [], ac = '';
-      c.innerHTML = fl ? '<a data-go="">全部网页</a>' + ps.map(function (p) { ac += (ac ? '/' : '') + p; return '<span>/</span><a data-go="' + esc(ac) + '">' + esc(p) + '</a>'; }).join('') + '<span>/</span>' + esc(fl.title || fl.name)
-        : '<a data-hash="!templates">模板</a><span>/</span>' + esc(tp.name) + '（预览）';
+      c.innerHTML = fl ? '<a data-go="">' + esc(T('全部网页')) + '</a>' + ps.map(function (p) { ac += (ac ? '/' : '') + p; return '<span>/</span><a data-go="' + esc(ac) + '">' + esc(p) + '</a>'; }).join('') + '<span>/</span>' + esc(fl.title || fl.name)
+        : '<a data-hash="!templates">' + esc(T('模板')) + '</a><span>/</span>' + esc(tName(tp)) + esc(T('（预览）'));
       $('bSave').style.display = fl ? '' : 'none';
-      showFrame(fl ? 'f/' + fl.path : 't/' + tp.id, fl ? 'f/' + enc(fl.path) : 't/' + tp.id + '.html');
+      showFrame(fl ? 'f/' + fl.path : 't/' + tp.id, fl ? 'f/' + enc(fl.path) : 't/' + tp.id + '.html?oe-lang=' + LANG);
       return;
     }
     showFrame(null);
@@ -272,35 +350,38 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
     [].forEach.call($('seg').children, function (x) { x.classList.toggle('on', x.dataset.v === S.view); });
     var listOf = function (files, showFolder) { if (!files.length) return ''; return S.view === 'list' ? '<div class="list">' + files.map(function (f) { return fileRow(f, showFolder); }).join('') + '</div>' : '<div class="grid">' + files.map(function (f) { return fileCard(f, showFolder); }).join('') + '</div>'; };
     if (q) {
-      c.innerHTML = '搜索「' + esc(S.q) + '」';
+      c.innerHTML = LANG === 'en' ? ('Search “' + esc(S.q) + '”') : ('搜索「' + esc(S.q) + '」');
       var hit = S.tree.files.filter(function (f) { return (f.title + ' ' + f.path).toLowerCase().indexOf(q) >= 0; });
-      h = hit.length ? '<div class="sec">找到 ' + hit.length + ' 个</div>' + listOf(hit, true) : '<div class="empty"><b>' + ic('none') + '</b>没有找到</div>';
+      h = hit.length ? '<div class="sec">' + (LANG === 'en' ? (hit.length + (hit.length === 1 ? ' result' : ' results')) : ('找到 ' + hit.length + ' 个')) + '</div>' + listOf(hit, true) : '<div class="empty"><b>' + ic('none') + '</b>' + esc(T('没有找到')) + '</div>';
     } else if (w.tpl) {
-      c.innerHTML = '模板';
-      h = '<div class="sec">现在有这几种起点。用模板新建的网页，打开就能直接改。</div><div class="grid tpl">' + S.tree.templates.map(function (t) {
-        return '<div class="card" data-tpl="' + t.id + '">' + shot('thumb/_tpl/' + t.id, t.thumb) + '<div class="meta"><b>' + esc(t.name) + '</b><span>' + esc(t.desc) + '</span><button class="btn p" data-use="' + t.id + '">用它新建</button></div></div>';
+      c.innerHTML = esc(T('模板'));
+      h = '<div class="sec">' + esc(T('现在有这几种起点。用模板新建的网页，打开就能直接改。')) + '</div><div class="grid tpl">' + S.tree.templates.map(function (t) {
+        return '<div class="card" data-tpl="' + t.id + '">' + shot('thumb/_tpl/' + t.id, t.thumb) + '<div class="meta"><b>' + esc(tName(t)) + '</b><span>' + esc(tDesc(t)) + '</span><button class="btn p" data-use="' + t.id + '">' + esc(T('用它新建')) + '</button></div></div>';
       }).join('') + '</div>';
     } else if (w.trash) {
-      c.innerHTML = '回收站';
-      b.innerHTML = '<div class="empty"><b>' + ic('trash') + '</b>正在看…</div>';
+      c.innerHTML = esc(T('回收站'));
+      b.innerHTML = '<div class="empty"><b>' + ic('trash') + '</b>' + esc(T('正在看…')) + '</div>';
       api('api/trash').then(function (r) {
         if (!where().trash) return;
-        b.innerHTML = r.items.length ? '<div class="sec">删掉的东西都在这，可以放回去。</div><div class="list">' + r.items.map(function (x) {
-          return '<div class="row trow" data-tid="' + esc(x.id) + '">' + ic(x.dir ? 'folder' : 'page') + '<b>' + esc(x.name.replace(/\.html?$/i, '')) + '</b><span>' + esc(x.from ? '原来在：' + (parent(x.from) || '最外层') : '') + (x.dir ? '　' + x.count + ' 个网页' : '') + '</span><span>' + when(x.when) + ' 删的</span><span><button class="btn sm" data-restore>放回去</button></span><button class="btn sm d" data-purge>彻底删除</button></div>';
-        }).join('') + '</div>' : '<div class="empty"><b>' + ic('trash') + '</b>回收站是空的</div>';
+        b.innerHTML = r.items.length ? '<div class="sec">' + esc(T('删掉的东西都在这，可以放回去。')) + '</div><div class="list">' + r.items.map(function (x) {
+          var loc = x.from ? ((LANG === 'en' ? 'From: ' : '原来在：') + (parent(x.from) || T('最外层'))) : '';
+          var extra = x.dir ? ((LANG === 'en' ? ' · ' : '　') + nPages(x.count)) : '';
+          var delWhen = LANG === 'en' ? ('Deleted ' + when(x.when)) : (when(x.when) + ' 删的');
+          return '<div class="row trow" data-tid="' + esc(x.id) + '">' + ic(x.dir ? 'folder' : 'page') + '<b>' + esc(x.name.replace(/\.html?$/i, '')) + '</b><span>' + esc(loc + extra) + '</span><span>' + esc(delWhen) + '</span><span><button class="btn sm" data-restore>' + esc(T('放回去')) + '</button></span><button class="btn sm d" data-purge>' + esc(T('彻底删除')) + '</button></div>';
+        }).join('') + '</div>' : '<div class="empty"><b>' + ic('trash') + '</b>' + esc(T('回收站是空的')) + '</div>';
       }).catch(function (e) { toast(e.message); });
       return;
     } else if (w.recent) {
-      c.innerHTML = '最近改过';
+      c.innerHTML = esc(T('最近改过'));
       var rec = S.tree.files.slice().sort(function (a, b2) { return b2.mtime - a.mtime; }).slice(0, 24);
-      h = rec.length ? listOf(rec, true) : '<div class="empty"><b>' + ic('none') + '</b>还没有网页</div>';
+      h = rec.length ? listOf(rec, true) : '<div class="empty"><b>' + ic('none') + '</b>' + esc(T('还没有网页')) + '</div>';
     } else {
       var parts = w.folder ? w.folder.split('/') : [], acc = '';
-      c.innerHTML = (parts.length ? '<a data-go="">全部网页</a>' : '全部网页') + parts.map(function (p, i) { acc += (acc ? '/' : '') + p; return '<span>/</span>' + (i === parts.length - 1 ? esc(p) : '<a data-go="' + esc(acc) + '">' + esc(p) + '</a>'); }).join('');
+      c.innerHTML = (parts.length ? '<a data-go="">' + esc(T('全部网页')) + '</a>' : esc(T('全部网页'))) + parts.map(function (p, i) { acc += (acc ? '/' : '') + p; return '<span>/</span>' + (i === parts.length - 1 ? esc(p) : '<a data-go="' + esc(acc) + '">' + esc(p) + '</a>'); }).join('');
       var subs = S.tree.folders.filter(function (f) { return parent(f) === w.folder; }), files = S.tree.files.filter(function (f) { return f.folder === w.folder; }).sort(function (a, b2) { return b2.mtime - a.mtime; });
-      if (subs.length) h += '<div class="sec">文件夹</div><div class="grid">' + subs.map(folderCard).join('') + '</div>';
-      if (files.length) h += '<div class="sec">网页</div>' + listOf(files, false);
-      if (!subs.length && !files.length) h = '<div class="empty"><b>' + ic('plus') + '</b>这里还是空的。点右上角「新建」，或者把网页拖进来。</div>';
+      if (subs.length) h += '<div class="sec">' + esc(T('文件夹')) + '</div><div class="grid">' + subs.map(folderCard).join('') + '</div>';
+      if (files.length) h += '<div class="sec">' + esc(T('网页')) + '</div>' + listOf(files, false);
+      if (!subs.length && !files.length) h = '<div class="empty"><b>' + ic('plus') + '</b>' + esc(T('这里还是空的。点右上角「新建」，或者把网页拖进来。')) + '</div>';
     }
     b.innerHTML = h; watchShots();
   }
@@ -319,7 +400,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
   /* ---- 弹窗 ---- */
   function dialog(title, inner, onOk, okText) {
     var m = document.createElement('div'); m.className = 'mask';
-    m.innerHTML = '<div class="dlg"><h3>' + esc(title) + '</h3>' + inner + '<div class="ok"><button class="btn" data-x>取消</button><button class="btn p" data-ok>' + (okText || '好') + '</button></div></div>';
+    m.innerHTML = '<div class="dlg"><h3>' + esc(title) + '</h3>' + inner + '<div class="ok"><button class="btn" data-x>' + esc(T('取消')) + '</button><button class="btn p" data-ok>' + esc(okText || T('好')) + '</button></div></div>';
     document.body.appendChild(m);
     var inp = m.querySelector('input[type=text]'); if (inp) { inp.focus(); inp.select(); }
     var done = function (ok) { if (ok && onOk(m) === false) return; m.remove(); };
@@ -329,44 +410,52 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
   }
   function askName(title, val, cb, okText) { dialog(title, '<input type="text" value="' + esc(val || '') + '">', function (m) { var v = m.querySelector('input').value.trim(); if (!v) return false; cb(v); }, okText); }
   function act(p) { return p.then(load).catch(function (e) { toast(e.message); }); }
-  function newFolder(inFolder) { askName('新建文件夹', '新文件夹', function (v) { S.open[inFolder] = true; act(api('api/mkdir', { folder: inFolder, name: v })); }, '创建'); }
+  function newFolder(inFolder) { askName(T('新建文件夹'), T('新文件夹'), function (v) { S.open[inFolder] = true; act(api('api/mkdir', { folder: inFolder, name: v })); }, T('创建')); }
   function newFile(tid) {
     var w = where(), folder = w.file ? parent(w.file) : (w.folder || '');
-    var opts = S.tree.templates.map(function (t, i) { return '<label><input type="radio" name="tp" value="' + t.id + '"' + ((tid ? t.id === tid : i === 0) ? ' checked' : '') + '><b>' + esc(t.name) + '</b><span>' + esc(t.desc.split('。')[0]) + '</span></label>'; }).join('');
-    dialog('新建网页', '<div class="opts">' + opts + '</div><input type="text" placeholder="起个名字" value="未命名">' + (folder ? '<p style="margin:8px 0 0;color:var(--muted);font-size:12px">放在：' + esc(folder) + '</p>' : ''), function (m) {
-      var name = m.querySelector('input[type=text]').value.trim() || '未命名', t = m.querySelector('input[name=tp]:checked').value;
+    var opts = S.tree.templates.map(function (t, i) { var d = tDesc(t); var shortD = d.split(LANG === 'en' ? '. ' : '。')[0]; return '<label><input type="radio" name="tp" value="' + t.id + '"' + ((tid ? t.id === tid : i === 0) ? ' checked' : '') + '><b>' + esc(tName(t)) + '</b><span>' + esc(shortD) + '</span></label>'; }).join('');
+    dialog(T('新建网页'), '<div class="opts">' + opts + '</div><input type="text" placeholder="' + esc(T('起个名字')) + '" value="' + esc(T('未命名')) + '">' + (folder ? '<p style="margin:8px 0 0;color:var(--muted);font-size:12px">' + (LANG === 'en' ? 'Folder: ' : '放在：') + esc(folder) + '</p>' : ''), function (m) {
+      var name = m.querySelector('input[type=text]').value.trim() || T('未命名'), t = m.querySelector('input[name=tp]:checked').value;
       api('api/new', { template: t, folder: folder, name: name }).then(function (r) { return load().then(function () { openFile(r.path); }); }).catch(function (e) { toast(e.message); });
-    }, '创建并打开');
+    }, T('创建并打开'));
   }
   function moveTo(path) {
     var isDir = S.tree.folders.indexOf(path) >= 0, list = [''].concat(S.tree.folders).filter(function (f) { return !isDir || (f !== path && f.indexOf(path + '/') !== 0); });
-    var m = dialog('挪到哪个文件夹', '<div class="pick">' + list.map(function (f) { return '<div class="item" data-pick="' + esc(f) + '" style="padding-left:' + (10 + (f ? f.split('/').length : 0) * 14) + 'px">' + ic(f ? 'folder' : 'home') + '<span class="nm">' + esc(f ? base(f) : '最外层') + '</span></div>'; }).join('') + '</div>', function (mm) { var on = mm.querySelector('.item.on'); if (!on) return false; act(api('api/move', { from: path, folder: on.dataset.pick })); }, '挪过去');
+    var m = dialog(T('挪到哪个文件夹'), '<div class="pick">' + list.map(function (f) { return '<div class="item" data-pick="' + esc(f) + '" style="padding-left:' + (10 + (f ? f.split('/').length : 0) * 14) + 'px">' + ic(f ? 'folder' : 'home') + '<span class="nm">' + esc(f ? base(f) : T('最外层')) + '</span></div>'; }).join('') + '</div>', function (mm) { var on = mm.querySelector('.item.on'); if (!on) return false; act(api('api/move', { from: path, folder: on.dataset.pick })); }, T('挪过去'));
     m.querySelector('.pick').addEventListener('click', function (e) { var it = e.target.closest('.item'); if (!it) return; [].forEach.call(m.querySelectorAll('.item'), function (x) { x.classList.toggle('on', x === it); }); });
   }
-  function rename(path, isDir) { var old = base(path).replace(/\.html?$/i, ''); askName('改名', old, function (v) { if (v === old) return; var w = where(); api('api/move', { from: path, folder: parent(path), name: v }).then(function (r) { return load().then(function () { if (isDir && w.folder === path) go(r.path); else if (w.file === path) { V.key = 'f/' + r.path; V.skip = true; openFile(r.path); } else if (isDir && w.file && w.file.indexOf(path + '/') === 0) { var np = r.path + w.file.slice(path.length); V.key = 'f/' + np; V.skip = true; openFile(np); } }); }).catch(function (e) { toast(e.message); }); }, '改名'); }
-  function remove(path, isDir) { dialog('删除「' + base(path) + '」？', '<p style="margin:0;color:var(--muted)">' + (isDir ? '文件夹和里面的 ' + countIn(path) + ' 个网页会一起' : '会') + '挪进回收的地方（files/.trash），不会真的抹掉。</p>', function () { var w = where(); act(api('api/delete', { path: path }).then(function () { if (isDir && (w.folder || '').indexOf(path) === 0) go(parent(path)); if (w.file && (w.file === path || w.file.indexOf(path + '/') === 0)) { V.skip = true; go(parent(path)); } })); }, '删除'); }
+  function rename(path, isDir) { var old = base(path).replace(/\.html?$/i, ''); askName(T('改名'), old, function (v) { if (v === old) return; var w = where(); api('api/move', { from: path, folder: parent(path), name: v }).then(function (r) { return load().then(function () { if (isDir && w.folder === path) go(r.path); else if (w.file === path) { V.key = 'f/' + r.path; V.skip = true; openFile(r.path); } else if (isDir && w.file && w.file.indexOf(path + '/') === 0) { var np = r.path + w.file.slice(path.length); V.key = 'f/' + np; V.skip = true; openFile(np); } }); }).catch(function (e) { toast(e.message); }); }, T('改名')); }
+  function remove(path, isDir) {
+    var title = LANG === 'en' ? ('Delete “' + base(path) + '”?') : ('删除「' + base(path) + '」？');
+    var msg = LANG === 'en'
+      ? (isDir ? 'This folder and its ' + nPages(countIn(path)) + ' will be moved to Trash (files/.trash), not permanently erased.' : 'This page will be moved to Trash (files/.trash), not permanently erased.')
+      : ((isDir ? '文件夹和里面的 ' + countIn(path) + ' 个网页会一起' : '会') + '挪进回收的地方（files/.trash），不会真的抹掉。');
+    dialog(title, '<p style="margin:0;color:var(--muted)">' + esc(msg) + '</p>', function () { var w = where(); act(api('api/delete', { path: path }).then(function () { if (isDir && (w.folder || '').indexOf(path) === 0) go(parent(path)); if (w.file && (w.file === path || w.file.indexOf(path + '/') === 0)) { V.skip = true; go(parent(path)); } })); }, T('删除'));
+  }
 
   function history2(path) { // 这个网页以前存过的每一份：可以看、可以换回去
     api('api/history?path=' + encodeURIComponent(path)).then(function (r) {
-      var m = dialog('「' + base(path).replace(/\.html?$/i, '') + '」的历史版本', r.versions.length ? '<p style="margin:0 0 8px;color:var(--muted);font-size:12px">每次保存前，旧的一份会留在这里（最多 30 份）。</p><div class="pick">' + r.versions.map(function (v) { return '<div class="vrow"><span>' + when(v.when) + ' <small>' + size(v.size) + '</small></span><button class="btn sm" data-see="' + v.v + '">看看</button><button class="btn sm" data-back="' + v.v + '">换回这一份</button></div>'; }).join('') + '</div>' : '<p style="margin:0;color:var(--muted)">还没有旧的版本。改过并保存之后，这里才会有。</p>', function () {}, '关闭');
+      var nm = base(path).replace(/\.html?$/i, '');
+      var title = LANG === 'en' ? ('History — ' + nm) : ('「' + nm + '」的历史版本');
+      var m = dialog(title, r.versions.length ? '<p style="margin:0 0 8px;color:var(--muted);font-size:12px">' + esc(T('每次保存前，旧的一份会留在这里（最多 30 份）。')) + '</p><div class="pick">' + r.versions.map(function (v) { return '<div class="vrow"><span>' + when(v.when) + ' <small>' + size(v.size) + '</small></span><button class="btn sm" data-see="' + v.v + '">' + esc(T('看看')) + '</button><button class="btn sm" data-back="' + v.v + '">' + esc(T('换回这一份')) + '</button></div>'; }).join('') + '</div>' : '<p style="margin:0;color:var(--muted)">' + esc(T('还没有旧的版本。改过并保存之后，这里才会有。')) + '</p>', function () {}, T('关闭'));
       m.querySelector('[data-x]').style.display = 'none';
       m.addEventListener('click', function (e) {
         var see = e.target.closest('[data-see]'), back = e.target.closest('[data-back]');
         if (see) window.open('h/' + enc(path) + '?v=' + see.dataset.see + '&oe=off', '_blank');
-        if (back) api('api/revert', { path: path, v: back.dataset.back }).then(function () { m.remove(); toast('换回去了；刚才那份也留在历史里'); if (V.key === 'f/' + path) { V.key = null; } return load(); }).catch(function (er) { toast(er.message); });
+        if (back) api('api/revert', { path: path, v: back.dataset.back }).then(function () { m.remove(); toast(T('换回去了；刚才那份也留在历史里')); if (V.key === 'f/' + path) { V.key = null; } return load(); }).catch(function (er) { toast(er.message); });
       });
     }).catch(function (e) { toast(e.message); });
   }
   /* ---- 菜单 ---- */
   function menu(x, y, items) {
     closeMenu(); var m = document.createElement('div'); m.className = 'menu'; m.id = 'menu';
-    m.innerHTML = items.map(function (it, i) { return it === '-' ? '<hr>' : '<button data-i="' + i + '"' + (it.d ? ' class="d"' : '') + '>' + it.t + '</button>'; }).join('');
+    m.innerHTML = items.map(function (it, i) { return it === '-' ? '<hr>' : '<button data-i="' + i + '"' + (it.d ? ' class="d"' : '') + '>' + esc(it.t) + '</button>'; }).join('');
     document.body.appendChild(m); m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
     m.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var it = items[+b.dataset.i]; closeMenu(); it.f(); });
   }
   function closeMenu() { var m = $('menu'); if (m) m.remove(); }
-  function fileMenu(path, x, y) { menu(x, y, [{ t: '打开', f: function () { openFile(path); } }, { t: '在新标签页打开', f: function () { window.open('f/' + enc(path), '_blank'); } }, { t: '只看不改', f: function () { window.open('f/' + enc(path) + '?oe=off', '_blank'); } }, '-', { t: '改名', f: function () { rename(path); } }, { t: '复制一份', f: function () { act(api('api/copy', { path: path })); } }, { t: '历史版本', f: function () { history2(path); } }, { t: '挪到…', f: function () { moveTo(path); } }, { t: '下载', f: function () { var a = document.createElement('a'); a.href = 'f/' + enc(path); a.download = base(path); a.click(); } }, '-', { t: '删除', d: 1, f: function () { remove(path); } }]); }
-  function folderMenu(path, x, y) { menu(x, y, [{ t: '打开', f: function () { go(path); } }, { t: '在里面新建文件夹', f: function () { newFolder(path); } }, '-', { t: '改名', f: function () { rename(path, true); } }, { t: '挪到…', f: function () { moveTo(path); } }, '-', { t: '删除', d: 1, f: function () { remove(path, true); } }]); }
+  function fileMenu(path, x, y) { menu(x, y, [{ t: T('打开'), f: function () { openFile(path); } }, { t: T('在新标签页打开'), f: function () { window.open('f/' + enc(path), '_blank'); } }, { t: T('只看不改'), f: function () { window.open('f/' + enc(path) + '?oe=off', '_blank'); } }, '-', { t: T('改名'), f: function () { rename(path); } }, { t: T('复制一份'), f: function () { act(api('api/copy', { path: path })); } }, { t: T('历史版本'), f: function () { history2(path); } }, { t: T('挪到…'), f: function () { moveTo(path); } }, { t: T('下载'), f: function () { var a = document.createElement('a'); a.href = 'f/' + enc(path); a.download = base(path); a.click(); } }, '-', { t: T('删除'), d: 1, f: function () { remove(path); } }]); }
+  function folderMenu(path, x, y) { menu(x, y, [{ t: T('打开'), f: function () { go(path); } }, { t: T('在里面新建文件夹'), f: function () { newFolder(path); } }, '-', { t: T('改名'), f: function () { rename(path, true); } }, { t: T('挪到…'), f: function () { moveTo(path); } }, '-', { t: T('删除'), d: 1, f: function () { remove(path, true); } }]); }
 
   /* ---- 点击 ---- */
   document.addEventListener('click', function (e) {
@@ -377,8 +466,8 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
     if (t.id === 'navAdd') { e.stopPropagation(); return newFolder(''); }
     var tw = t.closest('[data-tw]'); if (tw && tw.firstChild) { S.open[tw.dataset.tw] = !S.open[tw.dataset.tw]; return renderNav(); }
     var tr = t.closest('[data-tid]');
-    if (tr && t.closest('[data-restore]')) return act(api('api/restore', { id: tr.dataset.tid }).then(function (r) { toast('放回去了：' + r.path); }));
-    if (tr && t.closest('[data-purge]')) return dialog('彻底删除「' + tr.querySelector('b').textContent + '」？', '<p style="margin:0;color:var(--muted)">删了就找不回来了。</p>', function () { act(api('api/purge', { id: tr.dataset.tid })); }, '彻底删除');
+    if (tr && t.closest('[data-restore]')) return act(api('api/restore', { id: tr.dataset.tid }).then(function (r) { toast(r.warning || ((LANG === 'en' ? 'Restored: ' : '放回去了：') + r.path)); }));
+    if (tr && t.closest('[data-purge]')) { var nm = tr.querySelector('b').textContent; return dialog(LANG === 'en' ? ('Permanently delete “' + nm + '”?') : ('彻底删除「' + nm + '」？'), '<p style="margin:0;color:var(--muted)">' + esc(T('删了就找不回来了。')) + '</p>', function () { act(api('api/purge', { id: tr.dataset.tid })); }, T('彻底删除')); }
     if (tr) return;
     var use = t.closest('[data-use]'); if (use) return newFile(use.dataset.use);
     var tp = t.closest('[data-tpl]'); if (tp) return newFile(tp.dataset.tpl); // 点模板 = 用它新建一份（模板本身改不到）
@@ -388,14 +477,21 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
     var fi = t.closest('[data-file]'); if (fi) return openFile(fi.dataset.file);
   });
   document.addEventListener('contextmenu', function (e) { var fi = e.target.closest('[data-file]'), fo = e.target.closest('[data-folder],.item[data-drop]'); if (fi) { e.preventDefault(); fileMenu(fi.dataset.file, e.clientX, e.clientY); } else if (fo && (fo.dataset.folder || fo.dataset.drop)) { e.preventDefault(); folderMenu(fo.dataset.folder || fo.dataset.drop, e.clientX, e.clientY); } });
+  $('bLang').onclick = function () { setLang(LANG === 'en' ? 'zh' : 'en'); };
+  window.addEventListener('storage', function (e) { if (e.key === 'oe-lang' && (e.newValue === 'zh' || e.newValue === 'en')) setLang(e.newValue, true); });
+  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && (e.data.oeLang === 'zh' || e.data.oeLang === 'en')) setLang(e.data.oeLang, true); });
   $('bNew').onclick = function () { newFile(); };
   $('bFolder').onclick = function () { newFolder(where().folder || ''); };
   $('bImport').onclick = function () { $('file').click(); };
   $('seg').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; S.view = b.dataset.v; localStorage.setItem('oeHomeView', S.view); renderMain(); };
   $('q').oninput = function () { S.q = this.value; renderMain(); };
   function importFiles(files, folder) {
-    var list = [].filter.call(files, function (f) { return /\.html?$/i.test(f.name); }); if (!list.length) return toast('只能放 .html 网页');
-    Promise.all(list.map(function (f) { return f.text().then(function (txt) { return api('api/import', { folder: folder, name: f.name, content: txt }); }); })).then(function () { toast('放进来了 ' + list.length + ' 个，已装上编辑功能'); return load(); }).catch(function (e) { toast(e.message); });
+    var list = [].filter.call(files, function (f) { return /\.html?$/i.test(f.name); }); if (!list.length) return toast(T('只能放 .html 网页'));
+    var names = list.slice(0, 4).map(function (f) { return f.name; }).join(', ') + (list.length > 4 ? ' …' : '');
+    var summary = LANG === 'en' ? ('File' + (list.length > 1 ? 's' : '') + ': ' + names) : ('文件：' + names);
+    dialog(T('导入网页'), '<p style="margin:0 0 8px">' + esc(summary) + '</p><p style="margin:0;color:var(--muted);font-size:13px">' + esc(T('导入的网页会保留原有脚本，并在本地管理服务的同源页面中打开。请只导入你信任的 HTML。')) + '</p>', function () {
+      Promise.all(list.map(function (f) { return f.text().then(function (txt) { return api('api/import', { folder: folder, name: f.name, content: txt }); }); })).then(function () { toast(LANG === 'en' ? ('Imported ' + nPages(list.length) + ' with the editor installed') : ('放进来了 ' + list.length + ' 个，已装上编辑功能')); return load(); }).catch(function (e) { toast(e.message); });
+    }, T('确认导入'));
   }
   $('file').onchange = function () { importFiles(this.files, where().folder || ''); this.value = ''; };
 
@@ -419,20 +515,25 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
     if (V.key && nextKey !== V.key && !V.skip && V.key.indexOf('f/') === 0 && frameDirty()) {
       var want = location.hash; history.replaceState(null, '', lastHash || '#'); // 先留在原处
       var m = document.createElement('div'); m.className = 'mask';
-      m.innerHTML = '<div class="dlg"><h3>这个网页有没保存的改动</h3><p style="margin:0;color:var(--muted)">要先保存吗？</p><div class="ok"><button class="btn" data-a="stay">留下继续改</button><button class="btn" data-a="drop">不保存</button><button class="btn p" data-a="save">保存并离开</button></div></div>';
+      m.innerHTML = '<div class="dlg"><h3>' + esc(T('这个网页有没保存的改动')) + '</h3><p style="margin:0;color:var(--muted)">' + esc(T('要先保存吗？')) + '</p><div class="ok"><button class="btn" data-a="stay">' + esc(T('留下继续改')) + '</button><button class="btn" data-a="drop">' + esc(T('不保存')) + '</button><button class="btn p" data-a="save">' + esc(T('保存并离开')) + '</button></div></div>';
       document.body.appendChild(m);
       m.addEventListener('click', function (e) {
         var a = e.target.dataset && e.target.dataset.a; if (!a && e.target !== m) return; m.remove();
         if (a === 'drop') { V.skip = true; location.hash = want; }
-        if (a === 'save') { var ap = frameApi(); Promise.resolve(ap && ap.save()).then(function () { setTimeout(function () { V.skip = true; location.hash = want; }, 250); }); }
+        if (a === 'save') {
+          var ap = frameApi(), f0 = V.frame;
+          Promise.resolve(ap && ap.save()).then(function (ok) {
+            if (ok && V.frame === f0 && !frameDirty()) setTimeout(function () { if (V.frame === f0 && !frameDirty()) location.hash = want; }, 250);
+          });
+        }
       });
       return;
     }
     V.skip = false; lastHash = location.hash; render();
   });
   window.addEventListener('beforeunload', function (e) { if (frameDirty()) { e.preventDefault(); e.returnValue = ''; } });
-  $('bSave').onclick = function () { var a = frameApi(); if (!a) return toast('这个网页没有装编辑功能'); Promise.resolve(a.save()).then(function () { setTimeout(load, 400); }); };
-  $('bTab').onclick = function () { var w = where(); window.open(w.file != null ? 'f/' + enc(w.file) : 't/' + w.tview + '.html', '_blank'); };
+  $('bSave').onclick = function () { var a = frameApi(); if (!a) return toast(T('这个网页没有装编辑功能')); Promise.resolve(a.save()).then(function (ok) { if (ok) setTimeout(load, 400); }); };
+  $('bTab').onclick = function () { var w = where(); window.open(w.file != null ? 'f/' + enc(w.file) : 't/' + w.tview + '.html?oe-lang=' + LANG, '_blank'); };
   $('bSide').onclick = function () { $('app').classList.toggle('wide'); };
   $('bMenu').onclick = function () { $('app').classList.add('menu'); };
   $('shade').onclick = function () { $('app').classList.remove('menu'); };
@@ -440,6 +541,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
   $('nav').addEventListener('click', function (e) { if (e.target.closest('.leaf,[data-hash],[data-go]') && !e.target.closest('[data-tw]')) setTimeout(function () { $('app').classList.remove('menu'); }, 0); });
   document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && V.frame) { e.preventDefault(); $('bSave').click(); } });
   window.addEventListener('focus', load); // 从别的标签页改完回来：刷新一下
+  applyChrome();
   load();
 })();
 </script>

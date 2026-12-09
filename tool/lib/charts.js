@@ -7,6 +7,16 @@
 (function () {
   var D = document, W = window, SVGNS = 'http://www.w3.org/2000/svg';
   if (W.__oeCharts) return; W.__oeCharts = true;
+  function langOf() {
+    if (W.__oe && W.__oe.lang) return W.__oe.lang;
+    try { var sp = new URLSearchParams(location.search), q = sp.get('oe-lang') || sp.get('lang'); if (q === 'en' || q === 'zh') return q; } catch (e) {}
+    try { if (W.parent && W.parent !== W && (W.parent.__oeLang === 'en' || W.parent.__oeLang === 'zh')) return W.parent.__oeLang; } catch (e) {}
+    try { var s = localStorage.getItem('oe-lang'); if (s === 'en' || s === 'zh') return s; } catch (e) {}
+    var hl = (D.documentElement.getAttribute('lang') || '').trim().toLowerCase();
+    if (hl) return /^zh\b/.test(hl) ? 'zh' : 'en';
+    return /^zh\b/i.test(navigator.language || '') ? 'zh' : 'en';
+  }
+  function isEn() { return langOf() === 'en'; }
   var presenting = false, adj = null, uidN = 0;
   function interactive() { return presenting || !D.querySelector('oe-ui'); } // 放映时，或者没装编辑功能时：点击归图表
   function cs(e) { return getComputedStyle(e); }
@@ -51,7 +61,7 @@
   function chartData(f) {
     var t = sourceOf(f);
     var pk = f.getAttribute('data-series'), by = f.getAttribute('data-pick');
-    if (by) { var pv = scope()[by]; if (pv != null && pv !== '' && pv !== '全部') pk = String(pv); } // 筛选按钮选了哪一组
+    if (by) { var pv = scope()[by]; if (pv != null && pv !== '' && pv !== '全部' && !/^all$/i.test(String(pv))) pk = String(pv); } // 筛选按钮选了哪一组
     var pick = pk ? pk.split(/[,，]\s*/) : null;
     if (t) return tableData(t, pick);
     var s = f.querySelector('script[type="application/json"]'), d;
@@ -69,7 +79,7 @@
     var c = f.querySelector(':scope > .oe-crumb'), path = f.__oePath || [];
     if (!path.length) { if (c) c.remove(); return; }
     if (!c) { c = el(D, 'div', { class: 'oe-crumb', 'data-oe-gen': '' }); f.insertBefore(c, f.firstChild); c.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) drill(f, +b.value); }); }
-    c.innerHTML = ['全部'].concat(path).map(function (nm, i) { return i === path.length ? '<b>' + esc(nm) + '</b>' : '<button value="' + i + '">' + esc(nm) + '</button>'; }).join('<i>›</i>');
+    c.innerHTML = [isEn() ? 'All' : '全部'].concat(path).map(function (nm, i) { return i === path.length ? '<b>' + esc(nm) + '</b>' : '<button value="' + i + '">' + esc(nm) + '</button>'; }).join('<i>›</i>');
   }
 
   /* ---------- 活的数：滑块、开关、表格里的数 → 算出来的数、图、结论，一起跟着变 ----------
@@ -235,7 +245,7 @@
         if (fr > 0.06 && ke > 0.9) svg += txt(ox + Math.cos(am) * (r0 ? (r + r0) / 2 : r * .62), oy + Math.sin(am) * (r0 ? (r + r0) / 2 : r * .62) + fs * .35, Math.round(Math.max(0, tfirst[i]) / ttot * 100) + '%', 'middle', ' fill="#fff" font-weight="700" pointer-events="none"');
         a0 = a1;
       });
-      if (r0) { var hv = hot && tfirst[hot.i] != null; svg += txt(cx, cy - 2, hv ? full(tfirst[hot.i]) : full(Math.round(sum(tfirst) * ke)), 'middle', ' font-size="' + (fs * 2.2) + '" font-weight="800"') + txt(cx, cy + fs * 1.6, hv ? labels[hot.i] : '合计', 'middle', ' fill-opacity=".6"'); }
+      if (r0) { var hv = hot && tfirst[hot.i] != null; svg += txt(cx, cy - 2, hv ? full(tfirst[hot.i]) : full(Math.round(sum(tfirst) * ke)), 'middle', ' font-size="' + (fs * 2.2) + '" font-weight="800"') + txt(cx, cy + fs * 1.6, hv ? labels[hot.i] : (isEn() ? 'Total' : '合计'), 'middle', ' fill-opacity=".6"'); }
       legend(labels, 350, 150 - (labels.length - 1) * fs * 1.05 + fs * .4, true, tfirst.map(full));
     } else if (type === 'radar') {
       var rcx = 190, rcy = 158, rr = 112, N = Math.max(3, labels.length), ang = function (i) { return -Math.PI / 2 + i / N * Math.PI * 2; };
@@ -433,13 +443,13 @@
     (d.series || []).forEach(function (s, si) {
       if (one && si) return;
       var v = (s.values || [])[m.i], extra = '';
-      if (/^(pie|donut)$/.test(type)) { var tot = (s.values || []).reduce(function (a, b) { return a + Math.max(0, +b || 0); }, 0) || 1; extra = '占 ' + Math.round(v / tot * 1000) / 10 + '%'; }
-      else if (type !== 'ring' && type !== 'radar' && m.i > 0 && (s.values || [])[m.i - 1]) { var p = (v - s.values[m.i - 1]) / Math.abs(s.values[m.i - 1]) * 100; extra = (type === 'funnel' ? '留下 ' + Math.round(v / s.values[m.i - 1] * 100) + '%' : (p >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(p * 10) / 10) + '%'); }
+      if (/^(pie|donut)$/.test(type)) { var tot = (s.values || []).reduce(function (a, b) { return a + Math.max(0, +b || 0); }, 0) || 1; extra = (isEn() ? '' : '占 ') + Math.round(v / tot * 1000) / 10 + '%'; }
+      else if (type !== 'ring' && type !== 'radar' && m.i > 0 && (s.values || [])[m.i - 1]) { var p = (v - s.values[m.i - 1]) / Math.abs(s.values[m.i - 1]) * 100; extra = (type === 'funnel' ? (isEn() ? 'Kept ' : '留下 ') + Math.round(v / s.values[m.i - 1] * 100) + '%' : (p >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(p * 10) / 10) + '%'); }
       h += '<div class="r' + (!one && m.s === si ? ' on' : '') + '"><i style="background:' + colors[(one ? m.i : si) % colors.length] + '"></i><span>' + esc(one ? (s.name || '') : (s.name || '')) + '</span><em>' + full(v) + '</em><u>' + extra + '</u></div>';
     });
     var note = (d.notes || [])[m.i]; if (note) h += '<p>' + esc(note) + '</p>';
-    if (d.children && d.children[lb]) h += '<p>点一下，看「' + esc(lb) + '」里面</p>';
-    else if (m.f.matches('[data-play~=adjust]') && sourceOf(m.f)) h += '<p>按住上下拖，改这个数</p>';
+    if (d.children && d.children[lb]) h += '<p>' + (isEn() ? 'Click to drill into “' + esc(lb) + '”' : '点一下，看「' + esc(lb) + '」里面') + '</p>';
+    else if (m.f.matches('[data-play~=adjust]') && sourceOf(m.f)) h += '<p>' + (isEn() ? 'Drag up or down to adjust' : '按住上下拖，改这个数') + '</p>';
     return h;
   }
   D.addEventListener('pointermove', function (e) {
@@ -484,7 +494,7 @@
   function cellFor(f, i, si) { // 图上第 i 行第 si 组，对应表格里哪一格
     var t = sourceOf(f); if (!t) return null;
     var rows = [].slice.call(t.rows).filter(function (r) { return r.cells.length; }), head = rows[0], row = rows[i + 1]; if (!row) return null;
-    var pk = f.getAttribute('data-series'), by = f.getAttribute('data-pick'), pv = by && scope()[by]; if (pv && pv !== '全部') pk = String(pv);
+    var pk = f.getAttribute('data-series'), by = f.getAttribute('data-pick'), pv = by && scope()[by]; if (pv && pv !== '全部' && !/^all$/i.test(String(pv))) pk = String(pv);
     var pick = pk ? pk.split(/[,，]\s*/) : null, cols = [];
     for (var j = 1; j < head.cells.length; j++) { var hn = head.cells[j].textContent.trim(); if (!NOTE_RE.test(hn) && (!pick || pick.indexOf(hn) >= 0)) cols.push(j); }
     var c = row.cells[cols[si]]; return c && !c.hasAttribute('data-calc') ? c : null;
@@ -532,6 +542,7 @@
   /* ---------- 和编辑功能配合：内容变了重画；放映翻页重播；退出放映恢复原样 ---------- */
   var lastPage = null, flyFrom = {};
   D.addEventListener('oe:change', function () { calcAll(); syncCharts(); });
+  D.addEventListener('oe:lang', function () { [].slice.call(D.querySelectorAll('[data-chart]')).forEach(function (f) { crumb(f); f.__oeKey = null; if (f.__oeSeen) renderCharts(f); }); if (pinned) { pinned = null; clearHot(); tip(null); } });
   D.addEventListener('input', function () { syncCharts(); }, true); // 正在改表格里的数：边打边变
   D.addEventListener('oe:present', function (e) {
     presenting = !!(e.detail && e.detail.on); lastPage = null; flyFrom = {};

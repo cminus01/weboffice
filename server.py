@@ -4,20 +4,26 @@
 import difflib, json, os, re, shutil, subprocess, sys, tempfile, threading, queue, hashlib, time, html, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-FILES = os.path.join(HERE, 'files')
+HERE = os.path.dirname(os.path.realpath(__file__))
+FILES = os.path.realpath(os.path.join(HERE, 'files'))
 # 装编辑功能的工具、模板、图表库都在本目录的 tool/ 下
 TOOL = os.path.join(HERE, 'tool')
 sys.path.insert(0, TOOL)
 import office  # noqa: E402
 
 TEMPLATES = [
-    {'id': 'ppt', 'name': '幻灯片', 'desc': '一页一页的汇报、路演、课件。带放映、分步出现、现成图表示例。'},
-    {'id': 'word', 'name': '文档', 'desc': '像 Word 的一张白纸：报告、方案、周报。点字就改，段落能上下换位置。'},
-    {'id': 'report', 'name': '报告', 'desc': '长报告：左边固定目录，开头一句话结论和大数字，分部分横幅，长表能折起来，打印成 PDF。'},
-    {'id': 'excel', 'name': '表格', 'desc': '像 Excel 的电子表格：公式、格式、多张表、排序、填充，能和 Excel 互相复制粘贴。'},
-    {'id': 'markdown', 'name': 'Markdown', 'desc': '像 GitHub 说明页：标题、列表、代码块、表格。'},
-    {'id': 'blank', 'name': '空白画布', 'desc': '什么都没有的一页，每样东西都能随便拖。给模型或自己从零开始做。'},
+    {'id': 'ppt', 'name': '幻灯片', 'desc': '一页一页的汇报、路演、课件。带放映、分步出现、现成图表示例。',
+     'name_en': 'Slides', 'desc_en': 'Slide decks for talks, pitches, and lessons. Present mode, step-by-step builds, and ready-made charts.'},
+    {'id': 'word', 'name': '文档', 'desc': '像 Word 的一张白纸：报告、方案、周报。点字就改，段落能上下换位置。',
+     'name_en': 'Document', 'desc_en': 'A clean Word-like page for reports, proposals, and notes. Click to edit and drag blocks to reorder.'},
+    {'id': 'report', 'name': '报告', 'desc': '长报告：左边固定目录，开头一句话结论和大数字，分部分横幅，长表能折起来，打印成 PDF。',
+     'name_en': 'Report', 'desc_en': 'Long-form report with a fixed outline, key metrics, section banners, foldable tables, and PDF print styling.'},
+    {'id': 'excel', 'name': '表格', 'desc': '像 Excel 的电子表格：公式、格式、多张表、排序、填充，能和 Excel 互相复制粘贴。',
+     'name_en': 'Spreadsheet', 'desc_en': 'Excel-like sheets with formulas, formatting, multiple tabs, sorting, autofill, and Excel copy-paste.'},
+    {'id': 'markdown', 'name': 'Markdown', 'desc': '像 GitHub 说明页：标题、列表、代码块、表格。',
+     'name_en': 'Markdown', 'desc_en': 'Like a GitHub README: headings, lists, code blocks, and tables.'},
+    {'id': 'blank', 'name': '空白画布', 'desc': '什么都没有的一页，每样东西都能随便拖。给模型或自己从零开始做。',
+     'name_en': 'Blank Canvas', 'desc_en': 'An empty page where everything can be dragged freely. Start from scratch or hand it to an agent.'},
 ]
 BLANK = '''<!DOCTYPE html>
 <html lang="zh" data-oe-noshow>
@@ -41,6 +47,161 @@ p{font-size:20px;line-height:1.7;color:var(--muted);max-width:640px}
 </body>
 </html>
 '''
+BLANK_EN = '''<!DOCTYPE html>
+<html lang="en" data-oe-noshow>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<style>
+:root{--bg:#faf9f6;--ink:#1c1c1a;--muted:#6b6b66;--accent:#d2603a;--font:system-ui,-apple-system,"Segoe UI",sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font)}
+section{min-height:100vh;box-sizing:border-box;padding:12vh 8vw}
+h1{font-size:64px;margin:0 0 16px}
+p{font-size:20px;line-height:1.7;color:var(--muted);max-width:640px}
+</style>
+</head>
+<body>
+<section>
+  <h1>{{title}}</h1>
+  <p>This is a blank canvas. Click to select, drag to move, double-click to edit text.</p>
+</section>
+</body>
+</html>
+'''
+_EN = {
+    '路径不对': 'Invalid path',
+    '没有这一份': 'Version not found',
+    '还没拍好': 'Thumbnail not ready',
+    '没有这个模板': 'Template not found',
+    '不是能直接改的网页，没有存': 'Not an editable page; nothing was saved',
+    '找不到要挪的东西': 'Item to move not found',
+    '不能把文件夹挪进它自己里面': 'Cannot move a folder into itself',
+    '找不到这个网页': 'Page not found',
+    '找不到': 'Not found',
+    '回收站里没有这个': 'Item not found in Trash',
+    '请求来源无效，已拒绝': 'Forbidden: invalid request origin',
+    '无效的请求长度': 'Invalid Content-Length',
+}
+
+
+def _origin_key(scheme, netloc):
+    scheme = (scheme or '').split(',')[0].strip().lower()
+    netloc = (netloc or '').split(',')[0].strip()
+    if scheme not in ('http', 'https') or not netloc:
+        return None
+    try:
+        u = urllib.parse.urlsplit('%s://%s' % (scheme, netloc))
+        host = u.hostname
+        port = u.port
+    except ValueError:
+        return None
+    if not host or u.username is not None or u.password is not None or u.path or u.query or u.fragment:
+        return None
+    return (scheme, host.lower(), port if port is not None else (443 if scheme == 'https' else 80))
+
+
+def _extra_origins():
+    out = set()
+    for raw in (os.environ.get('OE_ALLOWED_ORIGINS') or '').split(','):
+        raw = raw.strip()
+        if not raw:
+            continue
+        u = urllib.parse.urlsplit(raw)
+        if u.path in ('', '/') and not u.query and not u.fragment:
+            k = _origin_key(u.scheme, u.netloc)
+            if k:
+                out.add(k)
+    return out
+
+
+_FILE_LOCKS = [threading.Lock() for _ in range(64)]
+
+
+def _file_lock(path):
+    key = os.path.realpath(path).encode('utf-8', 'surrogateescape')
+    return _FILE_LOCKS[int.from_bytes(hashlib.blake2b(key, digest_size=2).digest(), 'big') & 63]
+
+
+def _atomic_write(path, data, mode=None):
+    d = os.path.dirname(path) or '.'
+    if mode is None:
+        try:
+            mode = os.stat(path).st_mode & 0o777
+        except OSError:
+            mode = None
+    fd, tmp = tempfile.mkstemp(prefix='.oe-tmp-', dir=d)
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+        if mode is not None:
+            try:
+                os.chmod(tmp, mode)
+            except OSError:
+                pass
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _create_unique_file(path, data, mode=0o600):
+    base, ext = os.path.splitext(path)
+    cand = path
+    i = 2
+    while True:
+        try:
+            fd = os.open(cand, os.O_CREAT | os.O_EXCL | os.O_WRONLY, mode)
+        except FileExistsError:
+            cand = '%s %d%s' % (base, i, ext)
+            i += 1
+            continue
+        try:
+            with os.fdopen(fd, 'wb') as f:
+                f.write(data)
+        except Exception:
+            try:
+                os.unlink(cand)
+            except OSError:
+                pass
+            raise
+        return cand
+
+
+def _upgrade_editable_file(path):
+    if not path.lower().endswith(('.html', '.htm')) or not os.path.isfile(path):
+        return True
+    try:
+        with _file_lock(path):
+            src = open(path, encoding='utf-8', errors='replace').read()
+            if 'data-oe-editor' not in src[:4000]:
+                return True
+            upgraded = office.install(src)
+            if upgraded != src:
+                _atomic_write(path, upgraded.encode('utf-8'))
+        return True
+    except Exception as e:
+        print('恢复后升级失败', path, e, file=sys.stderr)
+        return False
+
+
+def _upgrade_path(path):
+    failed = []
+    if os.path.isfile(path):
+        if not _upgrade_editable_file(path):
+            failed.append(os.path.relpath(path, FILES).replace(os.sep, '/'))
+    elif os.path.isdir(path):
+        for root, dirs, names in os.walk(path):
+            dirs[:] = [d for d in dirs if not d.startswith('.')]
+            for name in names:
+                if not name.startswith('.'):
+                    p = os.path.join(root, name)
+                    if not _upgrade_editable_file(p):
+                        failed.append(os.path.relpath(p, FILES).replace(os.sep, '/'))
+    return failed
 TITLE_RE = re.compile(r'<title>(.*?)</title>', re.S | re.I)
 _title_cache = {}
 
@@ -260,16 +421,17 @@ def uniq(path):
     return '%s %d%s' % (base, i, ext)
 
 
-def clean_name(name, ext=''):
-    name = re.sub(r'[\\/:*?"<>|\0]', ' ', (name or '').strip()).strip('. ')[:80] or '未命名'
+def clean_name(name, ext='', default='未命名'):
+    name = re.sub(r'[\\/:*?"<>|\0]', ' ', (name or '').strip()).strip('. ')[:80] or default
     if ext and not name.lower().endswith(ext):
         name += ext
     return name
 
 
-def template_src(tid, title):
+def template_src(tid, title, lang='zh'):
     if tid == 'blank':
-        return office.install(BLANK.replace('{{title}}', html.escape(title)))
+        tpl = BLANK_EN if lang == 'en' else BLANK
+        return office.install(tpl.replace('{{title}}', html.escape(title)))
     src = open(os.path.join(TOOL, 'templates', tid + '.html'), encoding='utf-8').read().replace('{{title}}', html.escape(title))
     return office.install(src)
 
@@ -280,7 +442,62 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def lang(self):
+        v = (self.headers.get('X-OE-Lang') or '').strip().lower()
+        if not v:
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            v = (q.get('oe-lang', [''])[0] or q.get('lang', [''])[0] or '').strip().lower()
+        if v.startswith('en'):
+            return 'en'
+        if v.startswith('zh'):
+            return 'zh'
+        al = (self.headers.get('Accept-Language') or '').lower()
+        if al and not re.match(r'\s*zh\b', al):
+            return 'en'
+        return 'zh'
+
+    def tr(self, msg):
+        if self.lang() == 'en':
+            return _EN.get(msg, msg)
+        return msg
+
+    def origin_ok(self):
+        """防跨站伪造写请求：要求自定义头 X-OE: 1，并校验同源 Origin / Referer（含协议与端口；反代需显式设置 OE_TRUST_PROXY=1）。"""
+        if self.headers.get('X-OE') != '1':
+            return False
+        sfs = (self.headers.get('Sec-Fetch-Site') or '').strip().lower()
+        if sfs and sfs not in ('same-origin', 'none'):
+            return False
+        origin = (self.headers.get('Origin') or '').strip()
+        src = origin or (self.headers.get('Referer') or '').strip()
+        if src:
+            if src.lower() == 'null':
+                return False
+            u = urllib.parse.urlsplit(src)
+            if origin and (u.path or u.query or u.fragment):
+                return False
+            src_key = _origin_key(u.scheme, u.netloc)
+            if not src_key:
+                return False
+            allowed = _extra_origins()
+            host = self.headers.get('Host')
+            if os.environ.get('OE_TRUST_PROXY') == '1':
+                proto = (self.headers.get('X-Forwarded-Proto') or 'http').split(',')[0].strip().lower()
+                fwd = self.headers.get('X-Forwarded-Host') or host
+                k = _origin_key(proto, fwd)
+                if k:
+                    allowed.add(k)
+            else:
+                k = _origin_key('http', host)
+                if k:
+                    allowed.add(k)
+            if not allowed or src_key not in allowed:
+                return False
+        return True
+
     def send(self, code, body, ctype='application/json; charset=utf-8', extra=None):
+        if isinstance(body, dict) and isinstance(body.get('error'), str):
+            body = dict(body, error=self.tr(body['error']))
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False)
         if isinstance(body, str):
@@ -296,7 +513,15 @@ class H(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def body(self):
-        n = int(self.headers.get('Content-Length') or 0)
+        vals = self.headers.get_all('Content-Length')
+        if not vals:
+            return b''
+        if len(vals) > 1:
+            raise ValueError('无效的请求长度')
+        raw = vals[0].strip()
+        if not re.fullmatch(r'[0-9]+', raw):
+            raise ValueError('无效的请求长度')
+        n = int(raw)
         return self.rfile.read(n) if n else b''
 
     def do_GET(self):
@@ -347,20 +572,20 @@ class H(BaseHTTPRequestHandler):
                 tid = path[3:].split('.')[0]
                 if tid not in [t['id'] for t in TEMPLATES]:
                     return self.send(404, {'error': '没有这个模板'})
-                return self.send(200, template_src(tid, '模板预览'), 'text/html; charset=utf-8')
+                lg = self.lang()
+                return self.send(200, template_src(tid, 'Template Preview' if lg == 'en' else '模板预览', lg), 'text/html; charset=utf-8')
             if path.startswith('/f/'):
                 full, rel = safe(path[3:])
-                if not os.path.isfile(full):
-                    return self.send(404, '<meta charset="utf-8">这个网页不在了，回<a href="../">首页</a>看看。', 'text/html; charset=utf-8')
-                if 'oe-rev' in q:  # 编辑功能打开时问一下：现在是哪一版
-                    return self.send(200, {'oeRev': rev_of(full)})
-                return self.send(200, open(full, 'rb').read(), 'text/html; charset=utf-8')
-            m = re.fullmatch(r'/([\w-]+\.html)', path)  # 以前发出去的老链接
-            if m and os.path.isfile(os.path.join(FILES, '示例', m.group(1))):
-                self.send_response(302)
-                self.send_header('Location', 'f/' + urllib.parse.quote('示例/' + m.group(1)))
-                self.send_header('Content-Length', '0')
-                return self.end_headers()
+                with _file_lock(full):
+                    if not os.path.isfile(full):
+                        msg = '<meta charset="utf-8">This page no longer exists. <a href="../">Back to home</a>.' if self.lang() == 'en' else '<meta charset="utf-8">这个网页不在了，回<a href="../">首页</a>看看。'
+                        return self.send(404, msg, 'text/html; charset=utf-8')
+                    if 'oe-rev' in q:  # 编辑功能打开时问一下：现在是哪一版
+                        return self.send(200, {'oeRev': rev_of(full)})
+                    with open(full, 'rb') as f:
+                        data = f.read()
+                        rev = str(os.fstat(f.fileno()).st_mtime_ns)
+                return self.send(200, data, 'text/html; charset=utf-8', extra={'Server-Timing': 'oe-rev;desc="%s"' % rev})
             return self.send(404, {'error': 'not found'})
         except ValueError as e:
             return self.send(400, {'error': str(e)})
@@ -376,32 +601,41 @@ class H(BaseHTTPRequestHandler):
                 return self.send(400, {'error': '不是能直接改的网页，没有存'})
             base = q.get('rev', [''])[0]
             mode = q.get('mode', [''])[0]
-            if mode == 'copy':  # 另存一份，不动原来的
+            if mode == 'copy':  # 另存一份，不动原来的（独占选名并继承原件权限上限）
                 stem, ext = os.path.splitext(full)
-                dst = uniq(stem + ' 我的改动' + ext)
-                open(dst, 'wb').write(data)
+                suffix = ' my copy' if self.lang() == 'en' else ' 我的改动'
+                try:
+                    src_mode = os.stat(full).st_mode & 0o666
+                except OSError:
+                    src_mode = 0o600
+                dst = _create_unique_file(stem + suffix + ext, data, src_mode)
                 return self.send(200, {'ok': True, 'oeSaved': True, 'copy': os.path.relpath(dst, FILES).replace(os.sep, '/'), 'rev': rev_of(dst)})
-            if base and base != rev_of(full) and mode != 'force':
-                return self.send(200, {'oeConflict': True, 'rev': rev_of(full), 'when': int(os.stat(full).st_mtime)})
-            old = open(full, 'rb').read()
-            keep_old(full, rel)
-            tmp = full + '.saving'
-            open(tmp, 'wb').write(data)
-            os.replace(tmp, full)
-            log_change(full, rel, old, data, '网页里保存')
-            return self.send(200, {'ok': True, 'oeSaved': True, 'rev': rev_of(full)})
+            with _file_lock(full):
+                if not os.path.isfile(full):
+                    return self.send(400, {'error': '不是能直接改的网页，没有存'})
+                if base and base != rev_of(full) and mode != 'force':
+                    return self.send(200, {'oeConflict': True, 'rev': rev_of(full), 'when': int(os.stat(full).st_mtime)})
+                old = open(full, 'rb').read()
+                keep_old(full, rel)
+                _atomic_write(full, data)
+                log_change(full, rel, old, data, '网页里保存')
+                return self.send(200, {'ok': True, 'oeSaved': True, 'rev': rev_of(full)})
         except ValueError as e:
             return self.send(400, {'error': str(e)})
 
     def do_POST(self):
+        if not self.origin_ok():
+            return self.send(403, {'error': '请求来源无效，已拒绝'})
         path = urllib.parse.urlparse(self.path).path
         if path.startswith('/f/'):
             return self.save_file(path)
+        lg = self.lang()
+        dname = 'Untitled' if lg == 'en' else '未命名'
         try:
             a = json.loads(self.body().decode('utf-8') or '{}')
             if path == '/api/mkdir':
                 parent, _ = safe(a.get('folder', ''))
-                full = uniq(os.path.join(parent, clean_name(a.get('name'))))
+                full = uniq(os.path.join(parent, clean_name(a.get('name'), default=dname)))
                 os.makedirs(full)
                 return self.send(200, {'ok': True, 'path': os.path.relpath(full, FILES).replace(os.sep, '/')})
             if path == '/api/new':
@@ -409,14 +643,14 @@ class H(BaseHTTPRequestHandler):
                 if tid not in [t['id'] for t in TEMPLATES]:
                     return self.send(400, {'error': '没有这个模板'})
                 parent, _ = safe(a.get('folder', ''))
-                title = (a.get('name') or '').strip() or '未命名'
-                full = uniq(os.path.join(parent, clean_name(title, '.html')))
-                open(full, 'w', encoding='utf-8').write(template_src(tid, title))
+                title = (a.get('name') or '').strip() or dname
+                full = uniq(os.path.join(parent, clean_name(title, '.html', default=dname)))
+                open(full, 'w', encoding='utf-8').write(template_src(tid, title, lg))
                 fresh(full)
                 return self.send(200, {'ok': True, 'path': os.path.relpath(full, FILES).replace(os.sep, '/')})
             if path == '/api/import':  # 把别处的网页放进来：顺手装上编辑功能
                 parent, _ = safe(a.get('folder', ''))
-                full = uniq(os.path.join(parent, clean_name(a.get('name'), '.html')))
+                full = uniq(os.path.join(parent, clean_name(a.get('name'), '.html', default=dname)))
                 open(full, 'w', encoding='utf-8').write(office.install(a.get('content') or ''))
                 fresh(full)
                 return self.send(200, {'ok': True, 'path': os.path.relpath(full, FILES).replace(os.sep, '/')})
@@ -427,7 +661,7 @@ class H(BaseHTTPRequestHandler):
                 parent, prel = safe(a.get('folder', ''))
                 if os.path.isdir(src) and (parent == src or parent.startswith(src + os.sep)):
                     return self.send(400, {'error': '不能把文件夹挪进它自己里面'})
-                name = clean_name(a.get('name') or os.path.basename(src), '.html' if os.path.isfile(src) else '')
+                name = clean_name(a.get('name') or os.path.basename(src), '.html' if os.path.isfile(src) else '', default=dname)
                 dst = os.path.join(parent, name)
                 if os.path.realpath(dst) != src:
                     dst = uniq(dst)
@@ -444,7 +678,7 @@ class H(BaseHTTPRequestHandler):
                 if not os.path.isfile(src):
                     return self.send(400, {'error': '找不到这个网页'})
                 base, ext = os.path.splitext(src)
-                dst = uniq(base + ' 副本' + ext)
+                dst = uniq(base + (' copy' if lg == 'en' else ' 副本') + ext)
                 shutil.copy2(src, dst)
                 fresh(dst)
                 return self.send(200, {'ok': True, 'path': os.path.relpath(dst, FILES).replace(os.sep, '/')})
@@ -486,26 +720,40 @@ class H(BaseHTTPRequestHandler):
                     parent = FILES  # 原来的文件夹没了：放回最外层
                 dst = uniq(os.path.join(parent, os.path.basename(orig)))
                 os.rename(src, dst)
+                failed = _upgrade_path(dst)
                 idx.pop(tid, None)
                 json.dump(idx, open(os.path.join(TRASH, '.index.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-                return self.send(200, {'ok': True, 'path': os.path.relpath(dst, FILES).replace(os.sep, '/')})
+                rel_dst = os.path.relpath(dst, FILES).replace(os.sep, '/')
+                res = {'ok': True, 'path': rel_dst}
+                if failed:
+                    res['upgradeFailed'] = failed
+                    res['warning'] = (
+                        'Restored %s, but editor upgrade failed — run python3 tool/office.py upgrade files before saving' % rel_dst
+                        if lg == 'en' else
+                        '已放回 %s，但内嵌编辑器升级失败；请运行 python3 tool/office.py upgrade files 后再保存' % rel_dst
+                    )
+                return self.send(200, res)
             if path == '/api/revert':  # 换回某一份旧的（现在这份先留进历史）
                 full, rel = safe(a.get('path', ''))
                 v = re.sub(r'[^0-9-]', '', a.get('v', ''))
                 old = os.path.join(hist_dir(rel), v + '.html')
-                if not os.path.isfile(full) or not v or not os.path.isfile(old):
-                    return self.send(400, {'error': '没有这一份'})
-                data = open(old, 'rb').read()
-                cur = open(full, 'rb').read()
-                keep_old(full, rel)
-                open(full, 'wb').write(data)
-                log_change(full, rel, cur, data, '换回历史版本 ' + v)
+                with _file_lock(full):
+                    if not os.path.isfile(full) or not v or not os.path.isfile(old):
+                        return self.send(400, {'error': '没有这一份'})
+                    data = open(old, 'rb').read()
+                    cur = open(full, 'rb').read()
+                    if b'data-oe-editor' in data[:4000]:
+                        data = office.install(data.decode('utf-8', 'replace')).encode('utf-8')
+                    keep_old(full, rel)
+                    _atomic_write(full, data)
+                    log_change(full, rel, cur, data, '换回历史版本 ' + v)
                 return self.send(200, {'ok': True})
             return self.send(404, {'error': 'not found'})
         except ValueError as e:
             return self.send(400, {'error': str(e)})
         except Exception as e:  # noqa
-            return self.send(500, {'error': '出错了：%s' % e})
+            prefix = 'Error: ' if lg == 'en' else '出错了：'
+            return self.send(500, {'error': '%s%s' % (prefix, e)})
 
 
 if __name__ == '__main__':
